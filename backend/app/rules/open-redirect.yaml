@@ -1,13 +1,23 @@
-# Owner: Member 2. TODO(M2-6): replace every TODO text.
+# Owner: Member 2.
 id: open-redirect
 name: Open redirect
 cwe: CWE-601
 owasp: "A01:2025 Broken Access Control"
 severity: medium
-explanation: TODO(M2-6)
-danger: TODO(M2-6)
-recommendation: TODO(M2-6)
+explanation: >-
+  An application redirects the user (via res.redirect or browser location APIs) to a URL derived
+  from unvalidated external input instead of a fixed path or allowlist.
+danger: >-
+  Attackers can craft trusted-looking links on your domain that silently forward victims to
+  phishing or malware sites.
+recommendation: >-
+  Map redirect keys through a strict allowlist of permitted destinations or validate that the URL
+  is a safe relative path on the same origin before redirecting.
 examples:
   javascript:
-    vulnerable: TODO(M2-6)
-    fixed: TODO(M2-6)
+    vulnerable: |
+      const nextUrl = req.query.next;
+      res.redirect(nextUrl);
+    fixed: |
+      const ALLOWED = { dashboard: "/dashboard", profile: "/profile" };
+      res.redirect(ALLOWED[req.query.next] || "/dashboard");

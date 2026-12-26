@@ -12,8 +12,8 @@
 | **M2-3** | #14 | HTML & JSON report export | Done |
 | **M2-4** | #15 | Compare two scans (`fixed` / `remaining` / `new`) | Done |
 | **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Done |
-| **M2-6** | #17 | JavaScript detectors and YAML rules | Pending |
-| **M2-7** | #18 | JavaScript samples and tests | Pending |
+| **M2-6** | #17 | JavaScript detectors and YAML rules | Done |
+| **M2-7** | #18 | JavaScript samples and tests | Done |
 | **M2-8** | #19 | Report sections (`06`, `07`, `08`) | Pending |
 
 ---
@@ -215,3 +215,49 @@
 - `.venv/bin/ruff format --check .` — 66 files already formatted
 - `.venv/bin/pytest -v` — 89 passed (including 4 evaluation tests in `tests/test_evaluate.py`)
 - `.venv/bin/python evaluation/evaluate.py` — prints the TP/FP/FN/Precision/Recall table for all 12 vulnerability types plus `TOTAL`
+
+---
+
+## M2-6 & M2-7 (Issues #17 & #18): JavaScript Detectors, Rules, Samples, and Tests
+
+**Objective:** Implement all 4 JavaScript vulnerability detectors (`cross-site-scripting`, `code-injection`, `open-redirect`, `weak-cryptography`) with complete YAML rule explanations and examples, vulnerable and fixed sample files, `evaluation/expected.yaml` entries, detector tests, and documented false positives/limitations.
+
+### Files Changed / Added
+
+1. **`backend/app/detectors/javascript/_helpers.py`** *(created)*
+   - Shared tree-sitter JavaScript AST helpers: `walk`, `node_text`, `unwrap_parens`, `string_literal_value`, `is_static_string`, `call_name`, `call_arguments`, `collect_assignments`, `trace_to_sink` (lightweight local source-to-sink tracing from common web sources like `req.query`, `location.search`, `location.hash`), and `make_finding` (converts tree-sitter 0-indexed row & UTF-8 byte column into 1-indexed line & character column).
+
+2. **`backend/app/detectors/javascript/cross_site_scripting.py`** *(modified — CWE-79)*
+   - Detects dynamic assignments to `.innerHTML` / `.outerHTML` (`=` and `+=`) and calls to `document.write`, `document.writeln`, and `.insertAdjacentHTML`.
+   - Ignores hardcoded static strings and values wrapped in recognized sanitizers (`DOMPurify.sanitize`, `escapeHtml`, `sanitizeHtml`).
+
+3. **`backend/app/detectors/javascript/code_injection.py`** *(modified — CWE-95)*
+   - Detects `eval(...)`, `new Function(...)` / `Function(...)`, and `setTimeout` / `setInterval` called with a string/template/concatenated code argument instead of a function callback.
+
+4. **`backend/app/detectors/javascript/open_redirect.py`** *(modified — CWE-601)*
+   - Detects dynamic URLs passed to `res.redirect(url)` / `res.redirect(status, url)`, `location.assign` / `location.replace`, and assignments to `location` / `window.location.href` / `document.location.href`.
+   - Recognizes static URLs and static object-literal allowlist lookups (`ALLOWED[key] || "/dashboard"`) as safe.
+
+5. **`backend/app/detectors/javascript/weak_cryptography.py`** *(modified — CWE-327)*
+   - Detects weak hashes (`md4`, `md5`, `sha1`, `sha-1`, `ripemd160`) in `createHash`, `createHmac`, and `crypto.subtle.digest`, deprecated `createCipher`, and broken/ECB ciphers (`des*`, `rc2`, `rc4`, `bf`/`blowfish`, `*-ecb`) in `createCipheriv`.
+
+6. **`backend/app/rules/*.yaml`** *(4 JavaScript rule files modified)*
+   - Completed `explanation`, `danger`, `recommendation`, and `examples.javascript.{vulnerable, fixed}` in `cross-site-scripting.yaml`, `code-injection.yaml`, `open-redirect.yaml`, and `weak-cryptography.yaml`.
+
+7. **`samples/vulnerable/javascript/*.js` & `samples/fixed/javascript/*.js`** *(8 sample files created)*
+   - Added vulnerable (with `// VULNERABLE` markers) and fixed samples for `cross_site_scripting.js`, `code_injection.js`, `open_redirect.js`, and `weak_cryptography.js`.
+
+8. **`evaluation/expected.yaml`** *(modified)*
+   - Registered all 8 JavaScript sample files and their expected finding lines.
+
+9. **`tests/detectors/test_javascript_detectors.py`** *(created)*
+   - Verifies exact line detection (`Confidence.HIGH`) for all 4 vulnerable samples, zero findings for all 4 fixed samples, and edge cases (sanitizers, static strings, function callbacks, allowlists, weak vs. modern crypto).
+
+10. **`docs/report/08-limitations.md` & `README.md`** *(modified)*
+    - Documented known false positives and false negatives for all 4 JavaScript detectors and updated the README status table.
+
+### Verification
+- `.venv/bin/ruff check .` — All checks passed
+- `.venv/bin/ruff format --check .` — 68 files already formatted
+- `.venv/bin/pytest -q` — 105 passed (including 16 JavaScript detector & sample tests in `tests/detectors/test_javascript_detectors.py`)
+- `.venv/bin/python evaluation/evaluate.py --details` — 4/4 TP, 0 FP, 0 FN (**100.0% precision, 100.0% recall**) across all 8 JavaScript samples (`code-injection`, `cross-site-scripting`, `open-redirect`, `weak-cryptography`)
