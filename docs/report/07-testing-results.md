@@ -62,7 +62,9 @@ To look for false alarms and crashes, we also scanned code that we did not write
 | Code | Files | Findings | Crashes | Slowest file |
 |---|---:|---:|---:|---:|
 | Python standard library and installed packages, without their tests | 8,095 | 53 | 0 | 0.7 s |
-| JavaScript files of the Monaco editor and our page, below 1 MB | 128 | 0 | 0 | about 2 s |
+| JavaScript files of the Monaco editor and our page, below 1 MB | 128 | 5 | 0 | 1.2 s |
+
+The findings in the Python files:
 
 | Rule | High | Medium | Low | Total |
 |---|---:|---:|---:|---:|
@@ -75,6 +77,8 @@ This is about one finding for each 150 Python files. We did not check each findi
 them are probably not a problem, such as a package that reads its own cache with `pickle`. One is clearly a false
 alarm: in `pip`, an object called `request` is not a web request. The numbers depend on the packages that are
 installed, so they are different on another computer.
+
+The 5 JavaScript findings are all in one file of Monaco: 3 uses of MD5 and 2 of `new Function`.
 
 ## Results after the fixes
 
