@@ -301,3 +301,22 @@
 - `.venv/bin/ruff format --check .` — 68 files already formatted
 - `.venv/bin/pytest -q` — 105 passed
 - Evaluation numbers in `docs/report/07-testing-results.md` verified directly against `.venv/bin/python evaluation/evaluate.py`
+
+---
+
+## Changes during integration (Member 1)
+
+Mazen changed some of the code above when the engine was connected. The descriptions of the old code are kept,
+so this list says what is different now:
+
+- **`api/routes.py`, `api/mock.py`:** the scan and rule endpoints no longer return mock data. Only the scan id
+  `mock-scan` does.
+- **`detectors/javascript/_assignments.py` (new):** `collect_assignments` returned one dictionary for the whole
+  file. It now returns an `Assignments` object. `values_of(variable)` gives the values that a variable can have
+  at one place, in its own function.
+- **`detectors/javascript/_helpers.py`:** `walk`, `node_text` and `make_finding` come from `engine/nodes.py`.
+  `every_part_is_safe` replaces the separate checks of the XSS and open redirect detectors.
+  `_looks_untrusted` was removed, because it repeated the search in `trace_to_sink`.
+- **`api/uploads.py`:** skips hidden macOS files, and refuses damaged or password-protected archives and invalid
+  Unicode with status 400.
+- **`evaluation/evaluate.py`:** always uses the real scanner. The fallback was removed.

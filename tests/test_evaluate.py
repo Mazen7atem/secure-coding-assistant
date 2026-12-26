@@ -128,6 +128,24 @@ def test_evaluate_raises_on_missing_sample_file(tmp_path: Path):
         evaluate_mod.evaluate(samples_dir=samples_dir, expected_path=expected_path)
 
 
+def test_evaluation_only_uses_the_real_scanner(monkeypatch):
+    # A second way to run the detectors could give numbers that the tool itself does not reach.
+    def broken_scan(files):
+        raise NotImplementedError
+
+    monkeypatch.setattr(evaluate_mod.scanner, "scan", broken_scan)
+    with pytest.raises(NotImplementedError):
+        evaluate_mod.evaluate()
+
+
+def test_all_samples_give_exactly_the_expected_findings():
+    report = evaluate_mod.evaluate()
+    assert report.files_evaluated >= 16
+    assert report.unlisted_samples == []
+    assert report.false_positives == []
+    assert report.false_negatives == []
+
+
 def test_cli_prints_table_for_all_12_types(capsys):
     exit_code = evaluate_mod.main([])
     captured = capsys.readouterr().out

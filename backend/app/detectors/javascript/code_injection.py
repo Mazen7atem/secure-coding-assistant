@@ -4,6 +4,7 @@ from tree_sitter import Node
 
 from app.contracts.detector import Detector, SourceFile
 from app.contracts.models import Confidence, Language, RawFinding
+from app.detectors.javascript._assignments import Assignments
 from app.detectors.javascript._helpers import (
     call_arguments,
     call_name,
@@ -21,7 +22,7 @@ FUNCTION_CTORS = frozenset({"Function", "window.Function", "globalThis.Function"
 TIMER_CALLS = frozenset({"setTimeout", "setInterval", "window.setTimeout", "window.setInterval"})
 
 
-def _is_timer_string_arg(arg: Node, assignments: dict[str, Node]) -> bool:
+def _is_timer_string_arg(arg: Node, assignments: Assignments) -> bool:
     """Return True if the first argument to setTimeout/setInterval is evaluated as code."""
     arg = unwrap_parens(arg)
     if arg.type in {"arrow_function", "function_expression"}:
@@ -29,11 +30,11 @@ def _is_timer_string_arg(arg: Node, assignments: dict[str, Node]) -> bool:
     if arg.type in {"string", "template_string", "binary_expression"}:
         return True
     if arg.type == "identifier":
-        rhs = assignments.get(node_text(arg))
-        if rhs is None:
-            return False
-        rhs = unwrap_parens(rhs)
-        return rhs.type not in {"arrow_function", "function_expression"}
+        return any(
+            value is not None
+            and unwrap_parens(value).type not in {"arrow_function", "function_expression"}
+            for value in assignments.values_of(arg)
+        )
     return False
 
 

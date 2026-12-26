@@ -1,23 +1,13 @@
 """Measures the detectors on our samples: `python evaluation/evaluate.py`. Owner: Member 2."""
 
 import argparse
-import importlib
-import inspect
-import pkgutil
 from collections import Counter
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-import tree_sitter_c
-import tree_sitter_javascript
-import tree_sitter_python
 import yaml
-from tree_sitter import Language as Grammar
-from tree_sitter import Parser
 
-from app import detectors
-from app.contracts.detector import Detector, SourceFile
 from app.contracts.models import LANGUAGES, InputFile, Language
 from app.engine import scanner
 from app.paths import REPO_ROOT, RULES_DIR
@@ -63,7 +53,6 @@ class EvaluationReport:
     unlisted_samples: list[str]
     false_positives: list[FindingKey]
     false_negatives: list[FindingKey]
-    used_fallback_scanner: bool
 
 
 def load_rule_ids(rules_dir: Path = RULES_DIR) -> list[str]:
@@ -111,45 +100,9 @@ def load_input_files(sample_paths: Iterable[str], samples_dir: Path) -> list[Inp
     return inputs
 
 
-def _scan_with_available_detectors(files: list[InputFile]) -> list[FindingKey]:
-    """Fallback runner used only until M1-3 (app.engine.scanner.scan) is implemented."""
-    grammars = {
-        Language.PYTHON: Grammar(tree_sitter_python.language()),
-        Language.JAVASCRIPT: Grammar(tree_sitter_javascript.language()),
-        Language.C: Grammar(tree_sitter_c.language()),
-    }
-    detector_instances: list[Detector] = []
-    for info in pkgutil.walk_packages(detectors.__path__, f"{detectors.__name__}."):
-        module = importlib.import_module(info.name)
-        for _, cls in inspect.getmembers(module, inspect.isclass):
-            if issubclass(cls, Detector) and cls.__module__ == module.__name__:
-                detector_instances.append(cls())
-
-    found: list[FindingKey] = []
-    for item in files:
-        tree = Parser(grammars[item.language]).parse(item.text.encode("utf-8"))
-        source = SourceFile(path=item.path, language=item.language, text=item.text, tree=tree)
-        for detector in detector_instances:
-            if item.language not in detector.languages:
-                continue
-            try:
-                raw_findings = detector.detect(source)
-            except NotImplementedError:
-                continue
-            for finding in raw_findings:
-                found.append((finding.file, finding.rule_id, finding.line))
-    return found
-
-
-def scan_samples(files: list[InputFile]) -> tuple[list[FindingKey], bool]:
-    """Run app.engine.scanner.scan on the files, falling back if M1-3 is still a stub."""
-    if not files:
-        return [], False
-    try:
-        result = scanner.scan(files)
-    except NotImplementedError:
-        return _scan_with_available_detectors(files), True
-    return [(f.file, f.rule_id, f.line) for f in result.findings], False
+def scan_samples(files: list[InputFile]) -> list[FindingKey]:
+    """Scan the files with the same scanner that the API uses."""
+    return [(f.file, f.rule_id, f.line) for f in scanner.scan(files).findings]
 
 
 def score_findings(
@@ -221,11 +174,7 @@ def evaluate(
     sample_paths = list(expected_map)
     input_files = load_input_files(sample_paths, samples_dir)
 
-    if scan_fn is not None:
-        actual_keys = scan_fn(input_files)
-        used_fallback = False
-    else:
-        actual_keys, used_fallback = scan_samples(input_files)
+    actual_keys = (scan_fn or scan_samples)(input_files)
 
     expected_keys = [
         (rel_file, rule_id, line)
@@ -240,7 +189,6 @@ def evaluate(
         unlisted_samples=unlisted,
         false_positives=fps,
         false_negatives=fns,
-        used_fallback_scanner=used_fallback,
     )
 
 
@@ -287,10 +235,6 @@ def main(argv: list[str] | None = None) -> int:
         f"\nEvaluated {report.files_evaluated} sample file(s) across {len(report.metrics)} types."
     )
 
-    if report.used_fallback_scanner:
-        print(
-            "Note: scanner.scan (M1-3) is not implemented yet; ran implemented detectors directly."
-        )
     if report.unlisted_samples:
         print("Warning: sample files not listed in expected.yaml:")
         for rel_path in report.unlisted_samples:

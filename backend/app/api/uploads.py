@@ -6,6 +6,7 @@ Uploaded code is untrusted data. It is read as text and never executed or import
 import stat
 import tempfile
 import zipfile
+import zlib
 from pathlib import Path, PurePosixPath
 from typing import BinaryIO
 
@@ -20,6 +21,7 @@ MAX_ZIP_ENTRIES = 1000  # max total entries in a zip archive
 MAX_COMPRESSION_RATIO = 100  # zip-bomb ratio guard
 MIN_RATIO_CHECK_BYTES = 64 * 1024  # only apply ratio guard above 64 KB
 CHUNK_SIZE = 64 * 1024
+ENCRYPTED_FLAG = 0x1
 
 EXTENSIONS_BY_LANGUAGE: dict[Language, frozenset[str]] = {
     info.id: frozenset(info.extensions) for info in LANGUAGES
@@ -57,7 +59,8 @@ def _decode_text(data: bytes, label: str) -> str:
     if b"\x00" in data:
         raise UploadError(f"{label} appears to be binary, not source code.", status_code=400)
     try:
-        return data.decode("utf-8")
+        # "utf-8-sig" also removes the invisible mark that some Windows editors write first.
+        return data.decode("utf-8-sig")
     except UnicodeDecodeError as exc:
         raise UploadError(f"{label} must be valid UTF-8 text.", status_code=400) from exc
 
@@ -68,9 +71,23 @@ def _sanitize_single_filename(filename: str) -> str:
         raise UploadError("Filename is missing or invalid.", status_code=400)
     normalized = filename.replace("\\", "/")
     name = PurePosixPath(normalized).name
-    if not name or name in {".", ".."}:
+    if not name or name in {".", ".."} or not _is_valid_unicode(name):
         raise UploadError("Filename is missing or invalid.", status_code=400)
     return name
+
+
+def _is_valid_unicode(text: str) -> bool:
+    """JSON can hold half of a character pair. Such text cannot be stored or sent back."""
+    try:
+        text.encode("utf-8")
+    except UnicodeEncodeError:
+        return False
+    return True
+
+
+def _is_macos_metadata(path: PurePosixPath) -> bool:
+    """macOS adds a hidden binary file such as `__MACOSX/src/._app.py` for each real file."""
+    return path.parts[0] == "__MACOSX" and path.name.startswith("._")
 
 
 def _validate_zip_member(info: zipfile.ZipInfo, staging_root: Path) -> PurePosixPath:
@@ -125,6 +142,8 @@ def _check_compression_ratio(uncompressed_size: int, compressed_size: int, name:
 
 def read_snippet(code: str, language: Language, filename: str) -> InputFile:
     """Validate a code snippet from the live editor, or raise UploadError."""
+    if not _is_valid_unicode(code):
+        raise UploadError("Code snippet must be valid UTF-8 text.", status_code=400)
     if len(code.encode("utf-8")) > MAX_SNIPPET_BYTES:
         raise UploadError(
             f"Code snippet exceeds the maximum size of {MAX_SNIPPET_BYTES} bytes.",
@@ -213,6 +232,9 @@ def read_project(stream: BinaryIO, *, temp_dir: Path | None = None) -> list[Inpu
                     )
                 _check_compression_ratio(info.file_size, info.compress_size, info.filename)
 
+                if _is_macos_metadata(rel_path):
+                    continue
+
                 ext = rel_path.suffix.lower()
                 language = LANGUAGE_BY_EXTENSION.get(ext)
                 if language is None:
@@ -228,13 +250,22 @@ def read_project(stream: BinaryIO, *, temp_dir: Path | None = None) -> list[Inpu
                 remaining_budget = min(
                     MAX_FILE_BYTES, MAX_PROJECT_UNCOMPRESSED_BYTES - actual_uncompressed
                 )
-                with zf.open(info, "r") as member_stream:
-                    raw = _read_limited(
-                        member_stream,
-                        remaining_budget,
-                        f"Zip archive entry '{rel_path.as_posix()}' exceeds the "
-                        "allowed size limit.",
-                    )
+                if info.flag_bits & ENCRYPTED_FLAG:
+                    raise UploadError("Zip archive is protected with a password.", status_code=400)
+                try:
+                    with zf.open(info, "r") as member_stream:
+                        raw = _read_limited(
+                            member_stream,
+                            remaining_budget,
+                            f"Zip archive entry '{rel_path.as_posix()}' exceeds the "
+                            "allowed size limit.",
+                        )
+                except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError) as exc:
+                    raise UploadError(
+                        f"Zip archive entry '{rel_path.as_posix()}' is damaged or uses an "
+                        "unsupported compression method.",
+                        status_code=400,
+                    ) from exc
 
                 actual_uncompressed += len(raw)
                 _check_compression_ratio(len(raw), info.compress_size, rel_path.as_posix())

@@ -145,21 +145,21 @@ Tick the box in the pull request that finishes the task.
 
 ### Member 2 (Borhany): API, reporting, evaluation and JavaScript detectors
 
-- [ ] **M2-1** Scan endpoints and scan store (Phase 1, [issue #12](https://github.com/Mazen7atem/secure-coding-assistant/issues/12))
+- [x] **M2-1** Scan endpoints and scan store (Phase 1, [issue #12](https://github.com/Mazen7atem/secure-coding-assistant/issues/12))
   *Done when:* a scan of real code can be read again by its id, and the oldest scan is dropped at the limit.
-- [ ] **M2-2** Safe uploads (Phase 1, [issue #13](https://github.com/Mazen7atem/secure-coding-assistant/issues/13))
+- [x] **M2-2** Safe uploads (Phase 1, [issue #13](https://github.com/Mazen7atem/secure-coding-assistant/issues/13))
   *Done when:* a test for each kind of bad upload shows a clear error and no files left behind.
-- [ ] **M2-3** Report export (Phase 2, [issue #14](https://github.com/Mazen7atem/secure-coding-assistant/issues/14))
+- [x] **M2-3** Report export (Phase 2, [issue #14](https://github.com/Mazen7atem/secure-coding-assistant/issues/14))
   *Done when:* both formats download, and code that contains `<script>` appears as text in the HTML.
-- [ ] **M2-4** Compare two scans (Phase 3, [issue #15](https://github.com/Mazen7atem/secure-coding-assistant/issues/15))
+- [x] **M2-4** Compare two scans (Phase 3, [issue #15](https://github.com/Mazen7atem/secure-coding-assistant/issues/15))
   *Done when:* a test that adds lines above a finding still reports it as remaining.
-- [ ] **M2-5** Evaluation script (Phase 3, [issue #16](https://github.com/Mazen7atem/secure-coding-assistant/issues/16))
+- [x] **M2-5** Evaluation script (Phase 3, [issue #16](https://github.com/Mazen7atem/secure-coding-assistant/issues/16))
   *Done when:* one command prints the table for all 12 types.
-- [ ] **M2-6** JavaScript detectors and rules (Phase 2, [issue #17](https://github.com/Mazen7atem/secure-coding-assistant/issues/17))
+- [x] **M2-6** JavaScript detectors and rules (Phase 2, [issue #17](https://github.com/Mazen7atem/secure-coding-assistant/issues/17))
   *Done when:* all four meet the definition of done.
-- [ ] **M2-7** JavaScript samples and tests (Phase 2, [issue #18](https://github.com/Mazen7atem/secure-coding-assistant/issues/18))
+- [x] **M2-7** JavaScript samples and tests (Phase 2, [issue #18](https://github.com/Mazen7atem/secure-coding-assistant/issues/18))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
-- [ ] **M2-8** Report: reporting module, testing results, limitations (Phase 4, [issue #19](https://github.com/Mazen7atem/secure-coding-assistant/issues/19))
+- [x] **M2-8** Report: reporting module, testing results, limitations (Phase 4, [issue #19](https://github.com/Mazen7atem/secure-coding-assistant/issues/19))
   *Done when:* the three sections are complete and use the real evaluation numbers.
 
 ### Member 3 (Ziad): web interface, live editor and C detectors
