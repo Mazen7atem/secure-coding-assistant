@@ -86,6 +86,8 @@ layers enforce defense-in-depth at every boundary:
      resolved path escaping the staging directory.
    - **Zip-bomb protection:** checks both declared header sizes and actual streamed decompressed
      bytes, and rejects entries exceeding a 100:1 compression ratio above 64 KB.
+   - **Archives that cannot be read:** password-protected or damaged entries give HTTP `400` with a clear
+     message. The hidden `__MACOSX/._*` files that macOS adds are skipped, but only after all checks above.
    - **Guaranteed temporary cleanup:** `.zip` staging happens inside a `tempfile.TemporaryDirectory`
      context manager so no temporary files remain on disk after either success or failure.
 3. **XSS-safe HTML reports (`backend/app/reporting/export.py`):** The Jinja2 environment is created

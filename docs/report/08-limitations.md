@@ -13,7 +13,7 @@ users understand the tool's boundaries.
   `innerHTML` / `outerHTML` or passed to `insertAdjacentHTML` / `document.write` is flagged unless
   wrapped in a recognized sanitizer (`DOMPurify.sanitize`, `escapeHtml`, `sanitizeHtml`). Custom
   sanitizer functions with different names or HTML assembled only from trusted internal constants
-  will be reported as medium-confidence findings.
+  will be reported as medium-confidence findings. In joined text, every part is checked separately.
 - **Code injection (`code-injection`):** Any call to `eval()` or `new Function()` is flagged even
   when the argument is a hardcoded constant string (with medium confidence), and passing a variable
   whose declaration holds a non-function value to `setTimeout` / `setInterval` is flagged even if
@@ -22,7 +22,8 @@ users understand the tool's boundaries.
   `location.assign()`, or `location.replace()` are flagged unless they come from a static string or
   a static object-literal allowlist. Custom runtime URL validators (such as checking
   `url.startsWith("/") && !url.startsWith("//")` in an `if` statement) are not tracked yet and can
-  cause false positives.
+  cause false positives. Only `if (!ALLOWED.includes(url)) { url = "/home"; }` is understood, also with
+  `has`.
 - **Weak cryptography (`weak-cryptography`):** Uses of MD5 or SHA-1 for non-security purposes (such
   as cache keys, ETag generation, or legacy checksum compatibility) are still flagged because the
   detector cannot distinguish security-sensitive uses from non-cryptographic checksums.
@@ -60,6 +61,8 @@ For each rule:
 
 ### JavaScript detectors (Member 2)
 
+- **All rules that follow variables:** A value that a nested function assigns to an outer variable is not
+  seen.
 - **Cross-site scripting:** Does not yet inspect React `dangerouslySetInnerHTML`, template-engine
   unescaped tags (such as EJS `<%- %>`), or cross-file / inter-procedural data flows.
 - **Code injection:** Does not detect indirect `eval` aliases (e.g., `const run = eval; run(x)`),

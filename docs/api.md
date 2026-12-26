@@ -46,7 +46,7 @@ from its extension, as listed by `/api/languages`.
 
 | Status | Meaning |
 |---|---|
-| 400 | The upload was refused (unsupported extension, invalid/corrupt `.zip`, binary/non-UTF-8 file, zip-slip path traversal, symlink inside `.zip`, or no supported source files) |
+| 400 | The upload was refused (unsupported extension, invalid/corrupt `.zip`, binary/non-UTF-8 file, zip-slip path traversal, symlink inside `.zip`, password-protected or damaged `.zip`, or no supported source files) |
 | 404 | There is no scan with this id |
 | 413 | The upload or snippet exceeds size, file-count, entry-count, or zip-bomb limits |
 | 422 | The request is not valid, such as an unknown language |
