@@ -9,8 +9,7 @@
 - Keep pull requests small: one task, or one part of a task.
 - Write `Closes #<issue number>` in the description, so that merging closes the issue.
 
-GitHub does not block direct pushes for us: branch protection on private repositories needs a paid
-plan. This is a team agreement.
+This is a team agreement until branch protection for `main` is turned on in the repository settings.
 
 ## Folders and contracts
 

@@ -45,8 +45,8 @@ All parts share the data models in `backend/app/contracts/`. More detail:
 
 ## 3. Quick start
 
-You need Git and Python 3.11 or newer. The repository is private, so sign in to GitHub first, for
-example with `gh auth login`.
+You need Git and Python 3.11 or newer. To push changes, you must also be a collaborator on the
+repository and signed in to GitHub, for example with `gh auth login`.
 
 **Linux**
 
@@ -93,8 +93,8 @@ ruff format .
 | Member | Name | GitHub | Module | Owned folders |
 |---|---|---|---|---|
 | 1 | Mazen | [Mazen7atem](https://github.com/Mazen7atem) | Analysis engine | `backend/app/engine/`, `backend/app/detectors/python/` |
-| 2 | Borhany | TBD | API, reporting, evaluation | `backend/app/api/`, `backend/app/reporting/`, `backend/app/detectors/javascript/`, `evaluation/` |
-| 3 | Ziad | TBD | Web interface and live editor | `frontend/`, `backend/app/detectors/c/`, `backend/app/detectors/common/` |
+| 2 | Borhany | [totosborhany](https://github.com/totosborhany) | API, reporting, evaluation | `backend/app/api/`, `backend/app/reporting/`, `backend/app/detectors/javascript/`, `evaluation/` |
+| 3 | Ziad | [ZiadNader1](https://github.com/ZiadNader1) | Web interface and live editor | `frontend/`, `backend/app/detectors/c/`, `backend/app/detectors/common/` |
 
 Each member also owns the rules, samples and tests of their own detectors. `backend/app/contracts/`,
 `fixtures/` and `docs/api.md` belong to everyone.
@@ -127,70 +127,70 @@ Tick the box in the pull request that finishes the task.
 
 ### Member 1 (Mazen): analysis engine and Python detectors
 
-- [ ] **M1-1** Parser wrapper (Phase 1, issue: pending)
+- [ ] **M1-1** Parser wrapper (Phase 1, [issue #5](https://github.com/Mazen7atem/secure-coding-assistant/issues/5))
   *Done when:* all three languages parse, and a file with a syntax error does not crash the scan.
-- [ ] **M1-2** Detector registry and rule loader (Phase 1, issue: pending)
+- [ ] **M1-2** Detector registry and rule loader (Phase 1, [issue #6](https://github.com/Mazen7atem/secure-coding-assistant/issues/6))
   *Done when:* all 12 rules load, and a broken YAML file gives an error that names the file.
-- [ ] **M1-3** Scanner (Phase 1, issue: pending)
+- [ ] **M1-3** Scanner (Phase 1, [issue #7](https://github.com/Mazen7atem/secure-coding-assistant/issues/7))
   *Done when:* a scan returns complete findings, and one failing detector is reported in `errors` without stopping the scan.
-- [ ] **M1-4** Taint tracking inside a function (Phase 2, issue: pending)
+- [ ] **M1-4** Taint tracking inside a function (Phase 2, [issue #8](https://github.com/Mazen7atem/secure-coding-assistant/issues/8))
   *Done when:* a Python test shows the full trace from source to sink, a sanitizer stops it, and the API works for JavaScript and C.
-- [ ] **M1-5** Python detectors and rules (Phase 2, issue: pending)
+- [ ] **M1-5** Python detectors and rules (Phase 2, [issue #9](https://github.com/Mazen7atem/secure-coding-assistant/issues/9))
   *Done when:* all four meet the definition of done.
-- [ ] **M1-6** Python samples and tests (Phase 2, issue: pending)
+- [ ] **M1-6** Python samples and tests (Phase 2, [issue #10](https://github.com/Mazen7atem/secure-coding-assistant/issues/10))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
-- [ ] **M1-7** Report: architecture, detection techniques (Phase 4, issue: pending)
+- [ ] **M1-7** Report: architecture, detection techniques (Phase 4, [issue #11](https://github.com/Mazen7atem/secure-coding-assistant/issues/11))
   *Done when:* both sections are complete and one teammate has reviewed them.
 
 ### Member 2 (Borhany): API, reporting, evaluation and JavaScript detectors
 
-- [ ] **M2-1** Scan endpoints and scan store (Phase 1, issue: pending)
+- [ ] **M2-1** Scan endpoints and scan store (Phase 1, [issue #12](https://github.com/Mazen7atem/secure-coding-assistant/issues/12))
   *Done when:* a scan of real code can be read again by its id, and the oldest scan is dropped at the limit.
-- [ ] **M2-2** Safe uploads (Phase 1, issue: pending)
+- [ ] **M2-2** Safe uploads (Phase 1, [issue #13](https://github.com/Mazen7atem/secure-coding-assistant/issues/13))
   *Done when:* a test for each kind of bad upload shows a clear error and no files left behind.
-- [ ] **M2-3** Report export (Phase 2, issue: pending)
+- [ ] **M2-3** Report export (Phase 2, [issue #14](https://github.com/Mazen7atem/secure-coding-assistant/issues/14))
   *Done when:* both formats download, and code that contains `<script>` appears as text in the HTML.
-- [ ] **M2-4** Compare two scans (Phase 3, issue: pending)
+- [ ] **M2-4** Compare two scans (Phase 3, [issue #15](https://github.com/Mazen7atem/secure-coding-assistant/issues/15))
   *Done when:* a test that adds lines above a finding still reports it as remaining.
-- [ ] **M2-5** Evaluation script (Phase 3, issue: pending)
+- [ ] **M2-5** Evaluation script (Phase 3, [issue #16](https://github.com/Mazen7atem/secure-coding-assistant/issues/16))
   *Done when:* one command prints the table for all 12 types.
-- [ ] **M2-6** JavaScript detectors and rules (Phase 2, issue: pending)
+- [ ] **M2-6** JavaScript detectors and rules (Phase 2, [issue #17](https://github.com/Mazen7atem/secure-coding-assistant/issues/17))
   *Done when:* all four meet the definition of done.
-- [ ] **M2-7** JavaScript samples and tests (Phase 2, issue: pending)
+- [ ] **M2-7** JavaScript samples and tests (Phase 2, [issue #18](https://github.com/Mazen7atem/secure-coding-assistant/issues/18))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
-- [ ] **M2-8** Report: reporting module, testing results, limitations (Phase 4, issue: pending)
+- [ ] **M2-8** Report: reporting module, testing results, limitations (Phase 4, [issue #19](https://github.com/Mazen7atem/secure-coding-assistant/issues/19))
   *Done when:* the three sections are complete, use the real evaluation numbers, and one teammate has reviewed them.
 
 ### Member 3 (Ziad): web interface, live editor and C detectors
 
-- [ ] **M3-1** Upload page (Phase 1, issue: pending)
+- [ ] **M3-1** Upload page (Phase 1, [issue #20](https://github.com/Mazen7atem/secure-coding-assistant/issues/20))
   *Done when:* a file and a zip can be sent, and a refused upload shows a message the user understands.
-- [ ] **M3-2** Results view (Phase 1, issue: pending)
+- [ ] **M3-2** Results view (Phase 1, [issue #21](https://github.com/Mazen7atem/secure-coding-assistant/issues/21))
   *Done when:* every finding of the mock scan is shown, and the filters and the jump work.
-- [ ] **M3-3** Finding details (Phase 2, issue: pending)
+- [ ] **M3-3** Finding details (Phase 2, [issue #22](https://github.com/Mazen7atem/secure-coding-assistant/issues/22))
   *Done when:* all rule text and every trace step of a finding are visible.
-- [ ] **M3-4** Live editor (bonus) (Phase 3, issue: pending)
+- [ ] **M3-4** Live editor (bonus) (Phase 3, [issue #23](https://github.com/Mazen7atem/secure-coding-assistant/issues/23))
   *Done when:* typing vulnerable code underlines it, fixing it removes the line, and it works without internet.
-- [ ] **M3-5** Verify view (Phase 3, issue: pending)
+- [ ] **M3-5** Verify view (Phase 3, [issue #24](https://github.com/Mazen7atem/secure-coding-assistant/issues/24))
   *Done when:* fixing a sample moves its finding to fixed, and the report downloads.
-- [ ] **M3-6** Show scanned code safely (Phase 2, issue: pending)
+- [ ] **M3-6** Show scanned code safely (Phase 2, [issue #25](https://github.com/Mazen7atem/secure-coding-assistant/issues/25))
   *Done when:* code that contains `<script>` or `<img onerror>` appears as text in every view, and no script runs.
-- [ ] **M3-7** C detectors, credentials detector, and rules (Phase 2, issue: pending)
+- [ ] **M3-7** C detectors, credentials detector, and rules (Phase 2, [issue #26](https://github.com/Mazen7atem/secure-coding-assistant/issues/26))
   *Done when:* all four meet the definition of done.
-- [ ] **M3-8** C and credentials samples and tests (Phase 2, issue: pending)
+- [ ] **M3-8** C and credentials samples and tests (Phase 2, [issue #27](https://github.com/Mazen7atem/secure-coding-assistant/issues/27))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
-- [ ] **M3-9** Report: interface and user guide (Phase 4, issue: pending)
+- [ ] **M3-9** Report: interface and user guide (Phase 4, [issue #28](https://github.com/Mazen7atem/secure-coding-assistant/issues/28))
   *Done when:* a new user can scan, fix and verify a sample by following the guide.
 
 ### Everyone
 
-- [ ] **ALL-1** Agree on the contracts before coding (Phase 1, issue: pending)
+- [ ] **ALL-1** Agree on the contracts before coding (Phase 1, [issue #1](https://github.com/Mazen7atem/secure-coding-assistant/issues/1))
   *Done when:* all three members have said yes in this issue.
-- [ ] **ALL-2** Report: introduction, similar tools, conclusion (Phase 4, issue: pending)
+- [ ] **ALL-2** Report: introduction, similar tools, conclusion (Phase 4, [issue #2](https://github.com/Mazen7atem/secure-coding-assistant/issues/2))
   *Done when:* the three sections are complete and all members have read them.
-- [ ] **ALL-3** Presentation (Phase 4, issue: pending)
+- [ ] **ALL-3** Presentation (Phase 4, [issue #3](https://github.com/Mazen7atem/secure-coding-assistant/issues/3))
   *Done when:* the slides are ready and every member has practised their part.
-- [ ] **ALL-4** Demo rehearsal (Phase 4, issue: pending)
+- [ ] **ALL-4** Demo rehearsal (Phase 4, [issue #4](https://github.com/Mazen7atem/secure-coding-assistant/issues/4))
   *Done when:* all 12 are detected, all 12 fixed samples are clean, and the demo fits the time limit.
 
 ## 7. Working at the same time
