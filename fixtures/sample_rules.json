@@ -1,0 +1,124 @@
+[
+  {
+    "id": "sql-injection",
+    "name": "SQL injection",
+    "cwe": "CWE-89",
+    "owasp": "A05:2025 Injection",
+    "severity": "critical",
+    "languages": [
+      "python"
+    ]
+  },
+  {
+    "id": "os-command-injection",
+    "name": "OS command injection",
+    "cwe": "CWE-78",
+    "owasp": "A05:2025 Injection",
+    "severity": "critical",
+    "languages": [
+      "python"
+    ]
+  },
+  {
+    "id": "path-traversal",
+    "name": "Path traversal",
+    "cwe": "CWE-22",
+    "owasp": "A01:2025 Broken Access Control",
+    "severity": "high",
+    "languages": [
+      "python"
+    ]
+  },
+  {
+    "id": "insecure-deserialization",
+    "name": "Insecure deserialization",
+    "cwe": "CWE-502",
+    "owasp": "A08:2025 Software or Data Integrity Failures",
+    "severity": "critical",
+    "languages": [
+      "python"
+    ]
+  },
+  {
+    "id": "cross-site-scripting",
+    "name": "Cross-site scripting (XSS)",
+    "cwe": "CWE-79",
+    "owasp": "A05:2025 Injection",
+    "severity": "high",
+    "languages": [
+      "javascript"
+    ]
+  },
+  {
+    "id": "code-injection",
+    "name": "Code injection (eval)",
+    "cwe": "CWE-95",
+    "owasp": "A05:2025 Injection",
+    "severity": "critical",
+    "languages": [
+      "javascript"
+    ]
+  },
+  {
+    "id": "open-redirect",
+    "name": "Open redirect",
+    "cwe": "CWE-601",
+    "owasp": "A01:2025 Broken Access Control",
+    "severity": "medium",
+    "languages": [
+      "javascript"
+    ]
+  },
+  {
+    "id": "weak-cryptography",
+    "name": "Weak cryptography",
+    "cwe": "CWE-327",
+    "owasp": "A04:2025 Cryptographic Failures",
+    "severity": "medium",
+    "languages": [
+      "javascript"
+    ]
+  },
+  {
+    "id": "buffer-overflow",
+    "name": "Buffer overflow (unsafe memory functions)",
+    "cwe": "CWE-120",
+    "owasp": null,
+    "severity": "critical",
+    "languages": [
+      "c"
+    ]
+  },
+  {
+    "id": "format-string",
+    "name": "Format string",
+    "cwe": "CWE-134",
+    "owasp": null,
+    "severity": "high",
+    "languages": [
+      "c"
+    ]
+  },
+  {
+    "id": "improper-input-validation",
+    "name": "Improper input validation",
+    "cwe": "CWE-20",
+    "owasp": "A05:2025 Injection",
+    "severity": "medium",
+    "languages": [
+      "c"
+    ]
+  },
+  {
+    "id": "hardcoded-credentials",
+    "name": "Hardcoded credentials",
+    "cwe": "CWE-798",
+    "owasp": "A07:2025 Authentication Failures",
+    "severity": "high",
+    "languages": [
+      "python",
+      "javascript",
+      "c"
+    ]
+  }
+]

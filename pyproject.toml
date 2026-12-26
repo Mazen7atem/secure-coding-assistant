@@ -1,0 +1,48 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secure-coding-assistant"
+version = "0.1.0"
+description = "Detects vulnerabilities in source code, explains them, and helps fix and verify them."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi~=0.168.5",
+    "jinja2~=3.1.6",
+    "pydantic~=2.14.4",
+    "python-multipart~=0.0.37",
+    "pyyaml~=6.0.5",
+    "uvicorn~=0.58.0",
+    # The tree-sitter Python API changes between versions, so these four are
+    # pinned exactly. Upgrade them together and run tests/engine/test_grammars.py.
+    "tree-sitter==0.27.0",
+    "tree-sitter-c==0.24.2",
+    "tree-sitter-javascript==0.25.0",
+    "tree-sitter-python==0.25.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "httpx2~=2.18.2",
+    "pytest~=9.2.0",
+    "ruff~=0.17.8",
+]
+
+[tool.setuptools.packages.find]
+where = ["backend"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+
+[tool.ruff]
+line-length = 100
+src = ["backend"]
+target-version = "py311"
+# Samples are vulnerable on purpose. They are data for the scanner, not our code.
+extend-exclude = ["samples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

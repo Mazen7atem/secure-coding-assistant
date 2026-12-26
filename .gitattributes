@@ -1,0 +1,3 @@
+* text=auto
+# Keep the vendored files byte-for-byte as published, and out of diffs and statistics.
+frontend/vendor/monaco/vs/** -text -diff linguist-vendored

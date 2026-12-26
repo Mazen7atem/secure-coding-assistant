@@ -1,0 +1,13 @@
+# Owner: Member 2. TODO(M2-6): replace every TODO text.
+id: open-redirect
+name: Open redirect
+cwe: CWE-601
+owasp: "A01:2025 Broken Access Control"
+severity: medium
+explanation: TODO(M2-6)
+danger: TODO(M2-6)
+recommendation: TODO(M2-6)
+examples:
+  javascript:
+    vulnerable: TODO(M2-6)
+    fixed: TODO(M2-6)

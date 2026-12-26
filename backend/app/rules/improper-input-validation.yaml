@@ -1,0 +1,13 @@
+# Owner: Member 3. TODO(M3-7): replace every TODO text.
+id: improper-input-validation
+name: Improper input validation
+cwe: CWE-20
+owasp: "A05:2025 Injection"
+severity: medium
+explanation: TODO(M3-7)
+danger: TODO(M3-7)
+recommendation: TODO(M3-7)
+examples:
+  c:
+    vulnerable: TODO(M3-7)
+    fixed: TODO(M3-7)

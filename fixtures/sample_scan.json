@@ -1,0 +1,127 @@
+{
+  "id": "mock-scan",
+  "created_at": "2026-01-01T12:00:00Z",
+  "files_scanned": 5,
+  "findings": [
+    {
+      "id": "mock-1",
+      "rule_id": "sql-injection",
+      "name": "SQL injection",
+      "cwe": "CWE-89",
+      "owasp": "A05:2025 Injection",
+      "severity": "critical",
+      "file": "mock/shop.py",
+      "line": 14,
+      "column": 5,
+      "end_line": 14,
+      "snippet": "    cursor.execute(query)",
+      "confidence": "high",
+      "trace": [
+        {
+          "line": 12,
+          "description": "Untrusted input: request.args.get(\"id\")"
+        },
+        {
+          "line": 13,
+          "description": "Joined into the SQL text in `query`"
+        },
+        {
+          "line": 14,
+          "description": "Reaches cursor.execute()"
+        }
+      ],
+      "explanation": "[Mock text] The query text contains data from the request.",
+      "danger": "[Mock text] An attacker can change what the query does.",
+      "recommendation": "[Mock text] Pass values as query parameters.",
+      "vulnerable_example": "cursor.execute(\"SELECT * FROM users WHERE id = \" + user_id)",
+      "fixed_example": "cursor.execute(\"SELECT * FROM users WHERE id = ?\", (user_id,))"
+    },
+    {
+      "id": "mock-2",
+      "rule_id": "buffer-overflow",
+      "name": "Buffer overflow (unsafe memory functions)",
+      "cwe": "CWE-120",
+      "owasp": null,
+      "severity": "critical",
+      "file": "mock/greet.c",
+      "line": 8,
+      "column": 5,
+      "end_line": 8,
+      "snippet": "    strcpy(name, argv[1]);",
+      "confidence": "medium",
+      "trace": [
+        {
+          "line": 8,
+          "description": "argv[1] is copied without checking its length"
+        }
+      ],
+      "explanation": "[Mock text] strcpy copies until the end of the input, whatever the size of the target.",
+      "danger": "[Mock text] Memory after the buffer is overwritten.",
+      "recommendation": "[Mock text] Use a function that takes the size of the target.",
+      "vulnerable_example": "strcpy(name, argv[1]);",
+      "fixed_example": "snprintf(name, sizeof name, \"%s\", argv[1]);"
+    },
+    {
+      "id": "mock-3",
+      "rule_id": "cross-site-scripting",
+      "name": "Cross-site scripting (XSS)",
+      "cwe": "CWE-79",
+      "owasp": "A05:2025 Injection",
+      "severity": "high",
+      "file": "mock/comments.js",
+      "line": 5,
+      "column": 3,
+      "end_line": 6,
+      "snippet": "  list.innerHTML +=\n    \"<li>\" + comment + \"</li><script>alert(1)</script>\";",
+      "confidence": "high",
+      "trace": [
+        {
+          "line": 3,
+          "description": "Untrusted input: location.hash"
+        },
+        {
+          "line": 5,
+          "description": "Reaches innerHTML"
+        }
+      ],
+      "explanation": "[Mock text] Untrusted text is inserted into the page as HTML.",
+      "danger": "[Mock text] An attacker can run scripts in the victim's browser.",
+      "recommendation": "[Mock text] Insert text with textContent.",
+      "vulnerable_example": "list.innerHTML = comment;",
+      "fixed_example": "list.textContent = comment;"
+    },
+    {
+      "id": "mock-4",
+      "rule_id": "weak-cryptography",
+      "name": "Weak cryptography",
+      "cwe": "CWE-327",
+      "owasp": "A04:2025 Cryptographic Failures",
+      "severity": "medium",
+      "file": "mock/auth.js",
+      "line": 9,
+      "column": 16,
+      "end_line": 9,
+      "snippet": "  const hash = crypto.createHash(\"md5\").update(password).digest(\"hex\");",
+      "confidence": "high",
+      "trace": [],
+      "explanation": "[Mock text] MD5 is not suitable for passwords.",
+      "danger": "[Mock text] Hashes can be reversed quickly by guessing.",
+      "recommendation": "[Mock text] Use a password hashing function.",
+      "vulnerable_example": "crypto.createHash(\"md5\").update(password).digest(\"hex\");",
+      "fixed_example": "crypto.scryptSync(password, salt, 64);"
+    }
+  ],
+  "counts_by_severity": {
+    "critical": 2,
+    "high": 1,
+    "medium": 1,
+    "low": 0
+  },
+  "errors": [
+    {
+      "file": "mock/broken.py",
+      "message": "[Mock text] The file has a syntax error, so some findings may be missing."
+    }
+  ],
+  "mock": true
+}

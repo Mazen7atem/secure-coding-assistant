@@ -1,0 +1,13 @@
+# The findings that evaluate.py should expect. Owner: Member 2, TODO(M2-5).
+#
+# Each member adds an entry when they add a sample. A fixed sample has no findings.
+# Paths are relative to samples/. Format:
+#
+#   - file: vulnerable/python/example_rule.py
+#     findings:
+#       - rule_id: example-rule
+#         line: 7
+#   - file: fixed/python/example_rule.py
+#     findings: []
+
+samples: []

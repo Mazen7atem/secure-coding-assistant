@@ -1,0 +1,13 @@
+# Owner: Member 1. TODO(M1-5): replace every TODO text.
+id: insecure-deserialization
+name: Insecure deserialization
+cwe: CWE-502
+owasp: "A08:2025 Software or Data Integrity Failures"
+severity: critical
+explanation: TODO(M1-5)
+danger: TODO(M1-5)
+recommendation: TODO(M1-5)
+examples:
+  python:
+    vulnerable: TODO(M1-5)
+    fixed: TODO(M1-5)

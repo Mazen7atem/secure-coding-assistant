@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secure Coding Assistant</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header>
+    <h1>Secure Coding Assistant</h1>
+    <p>Detect, explain, fix, verify.</p>
+  </header>
+
+  <p id="mock-banner" class="banner" hidden>
+    <strong>Mock data.</strong> These findings are examples. No code was scanned.
+  </p>
+
+  <main>
+    <!-- TODO(M3-1): file or zip upload, with loading and error states. -->
+    <section id="upload">
+      <h2>Scan code</h2>
+      <label for="language">Language</label>
+      <select id="language"></select>
+      <button id="load-mock" type="button">Load mock scan</button>
+      <p id="status" role="status"></p>
+    </section>
+
+    <!-- TODO(M3-2): replace the raw JSON with severity badges, filters and jump to line. -->
+    <!-- TODO(M3-3): finding details. -->
+    <section id="results">
+      <h2>Results</h2>
+      <pre id="raw-result">No scan yet.</pre>
+    </section>
+
+    <!-- TODO(M3-4): live editor. -->
+    <section id="editor">
+      <h2>Live editor</h2>
+      <p>Not implemented yet.</p>
+    </section>
+
+    <!-- TODO(M3-5): fixed / remaining / new, and the report download button. -->
+    <section id="verify">
+      <h2>Verify a fix</h2>
+      <p>Not implemented yet.</p>
+    </section>
+  </main>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

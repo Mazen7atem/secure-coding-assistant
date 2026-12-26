@@ -1,0 +1,14 @@
+# Owner: Member 3. TODO(M3-7): replace every TODO text.
+# owasp is null: the official Top 10:2025 pages do not list this CWE.
+id: buffer-overflow
+name: Buffer overflow (unsafe memory functions)
+cwe: CWE-120
+owasp: null
+severity: critical
+explanation: TODO(M3-7)
+danger: TODO(M3-7)
+recommendation: TODO(M3-7)
+examples:
+  c:
+    vulnerable: TODO(M3-7)
+    fixed: TODO(M3-7)

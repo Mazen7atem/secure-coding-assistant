@@ -1,0 +1,13 @@
+# Owner: Member 2. TODO(M2-6): replace every TODO text.
+id: code-injection
+name: Code injection (eval)
+cwe: CWE-95
+owasp: "A05:2025 Injection"
+severity: critical
+explanation: TODO(M2-6)
+danger: TODO(M2-6)
+recommendation: TODO(M2-6)
+examples:
+  javascript:
+    vulnerable: TODO(M2-6)
+    fixed: TODO(M2-6)
