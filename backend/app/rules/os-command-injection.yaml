@@ -1,13 +1,25 @@
-# Owner: Member 1. TODO(M1-5): replace every TODO text.
+# Owner: Member 1.
 id: os-command-injection
 name: OS command injection
 cwe: CWE-78
 owasp: "A05:2025 Injection"
 severity: critical
-explanation: TODO(M1-5)
-danger: TODO(M1-5)
-recommendation: TODO(M1-5)
+explanation: >-
+  Data from outside the program is put into a command that a shell runs. A shell gives a special
+  meaning to characters such as ; | & and $, so the data can add new commands.
+danger: >-
+  If the program runs "ping " plus a host name, an attacker can send "example.com; rm -rf files".
+  The second command then runs with the same rights as the program. The attacker can read secrets,
+  change files, or take over the server.
+recommendation: >-
+  Do not use a shell. Call subprocess.run with a list, where each argument is one item, and leave
+  out shell=True. Also check the value, because it can still be an option such as "-f". If you
+  cannot avoid a shell on Linux, use shlex.quote on each value.
 examples:
   python:
-    vulnerable: TODO(M1-5)
-    fixed: TODO(M1-5)
+    vulnerable: |
+      host = request.args.get("host")
+      subprocess.run("ping -c 1 " + host, shell=True)
+    fixed: |
+      host = request.args.get("host")
+      subprocess.run(["ping", "-c", "1", "--", host])

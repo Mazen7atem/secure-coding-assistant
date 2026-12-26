@@ -1,13 +1,24 @@
-# Owner: Member 1. TODO(M1-5): replace every TODO text.
+# Owner: Member 1.
 id: sql-injection
 name: SQL injection
 cwe: CWE-89
 owasp: "A05:2025 Injection"
 severity: critical
-explanation: TODO(M1-5)
-danger: TODO(M1-5)
-recommendation: TODO(M1-5)
+explanation: >-
+  Data from outside the program is put into the text of an SQL query. The database cannot see which
+  part you wrote and which part came from the user, so the data can change what the query does.
+danger: >-
+  An attacker can send a value such as ' OR '1'='1 to read all rows. Depending on the database, they
+  can also log in without a password, change data, or delete tables.
+recommendation: >-
+  Keep the query text fixed, write a placeholder where the value belongs, and pass the value as a
+  separate argument. The placeholder is ? in sqlite3 and %s in most other libraries. Table and
+  column names cannot be placeholders, so choose them from a fixed list.
 examples:
   python:
-    vulnerable: TODO(M1-5)
-    fixed: TODO(M1-5)
+    vulnerable: |
+      name = request.args.get("name")
+      cursor.execute("SELECT * FROM users WHERE name = '" + name + "'")
+    fixed: |
+      name = request.args.get("name")
+      cursor.execute("SELECT * FROM users WHERE name = ?", (name,))

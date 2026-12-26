@@ -4,6 +4,34 @@
 # Paths are relative to samples/.
 
 samples:
+  - file: vulnerable/python/sql_injection.py
+    findings:
+      - rule_id: sql-injection
+        line: 12
+  - file: fixed/python/sql_injection.py
+    findings: []
+
+  - file: vulnerable/python/os_command_injection.py
+    findings:
+      - rule_id: os-command-injection
+        line: 12
+  - file: fixed/python/os_command_injection.py
+    findings: []
+
+  - file: vulnerable/python/path_traversal.py
+    findings:
+      - rule_id: path-traversal
+        line: 12
+  - file: fixed/python/path_traversal.py
+    findings: []
+
+  - file: vulnerable/python/insecure_deserialization.py
+    findings:
+      - rule_id: insecure-deserialization
+        line: 12
+  - file: fixed/python/insecure_deserialization.py
+    findings: []
+
   - file: vulnerable/javascript/cross_site_scripting.js
     findings:
       - rule_id: cross-site-scripting

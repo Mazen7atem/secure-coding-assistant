@@ -836,6 +836,8 @@ class _FunctionTracker:
         arguments = _argument_nodes(call)
         if self._guards(name):
             return self._safe_operands([function, *arguments])
+        if find_match(name, carriers.SAFE_TEXT_CHECKS):
+            return self._tainted_names(function)
         if find_match(name, carriers.MEMBERSHIP_METHODS) and self._is_trusted(function):
             return set().union(*map(self._tainted_names, arguments))
         return set()

@@ -136,9 +136,9 @@ Tick the box in the pull request that finishes the task.
   *Done when:* a scan returns complete findings, and one failing detector is reported in `errors` without stopping the scan.
 - [x] **M1-4** Taint tracking inside a function (Phase 2, [issue #8](https://github.com/Mazen7atem/secure-coding-assistant/issues/8))
   *Done when:* a Python test shows the full trace from source to sink, a sanitizer stops it, and the API works for JavaScript and C.
-- [ ] **M1-5** Python detectors and rules (Phase 2, [issue #9](https://github.com/Mazen7atem/secure-coding-assistant/issues/9))
+- [x] **M1-5** Python detectors and rules (Phase 2, [issue #9](https://github.com/Mazen7atem/secure-coding-assistant/issues/9))
   *Done when:* all four meet the definition of done.
-- [ ] **M1-6** Python samples and tests (Phase 2, [issue #10](https://github.com/Mazen7atem/secure-coding-assistant/issues/10))
+- [x] **M1-6** Python samples and tests (Phase 2, [issue #10](https://github.com/Mazen7atem/secure-coding-assistant/issues/10))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
 - [ ] **M1-7** Report: architecture, detection techniques (Phase 4, [issue #11](https://github.com/Mazen7atem/secure-coding-assistant/issues/11))
   *Done when:* both sections are complete.
@@ -265,15 +265,15 @@ everything together before delivery. A **detector** is done when:
 | Compare endpoint (`GET /api/scans/{before}/compare/{after}`) | Implemented (matches findings across shifted line numbers) |
 | Web page | Placeholder. Its button sends an empty snippet, so it shows an empty scan. The example scan is at `GET /api/scans/mock-scan` |
 | Parser, registry, scanner, taint tracking | Implemented |
-| All 12 detectors | 4 JavaScript detectors implemented (M2-6); Python and C/common detectors not implemented |
-| Rule files | 4 JavaScript rules complete (M2-6); Python and C/common rule text is TODO |
+| All 12 detectors | 4 Python (M1-5) and 4 JavaScript (M2-6) detectors implemented; C/common detectors not implemented |
+| Rule files | 4 Python (M1-5) and 4 JavaScript (M2-6) rules complete; C/common rule text is TODO |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
 | Safe uploads (`uploads.py`) | Implemented (size/count limits, allowed extensions, zip-slip & zip-bomb guards, temp cleanup) |
 | Report export (`export.py`) | Implemented (JSON and autoescaped HTML) |
 | Compare scans (`compare.py`) | Implemented (line-shift-resilient multiset matching) |
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
-| Samples | 8 JavaScript samples (4 vulnerable, 4 fixed) implemented (M2-7); Python and C/common pending |
+| Samples | 8 Python (M1-6) and 8 JavaScript (M2-7) samples, half vulnerable and half fixed; C/common pending |
 | Report and presentation | Sections 06, 07, 08 written (M2-8; section 07/08 pending M1 & M3 final numbers); remaining sections and slides are outlines |
 
 A detector that is not finished is listed in the `errors` of each scan. Only the example scan

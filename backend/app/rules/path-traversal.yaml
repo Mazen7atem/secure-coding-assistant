@@ -1,13 +1,28 @@
-# Owner: Member 1. TODO(M1-5): replace every TODO text.
+# Owner: Member 1.
 id: path-traversal
 name: Path traversal
 cwe: CWE-22
 owasp: "A01:2025 Broken Access Control"
 severity: high
-explanation: TODO(M1-5)
-danger: TODO(M1-5)
-recommendation: TODO(M1-5)
+explanation: >-
+  Data from outside the program is used in a file path without a check. The special name ".." means
+  the folder above, so the path can leave the folder that you intended.
+danger: >-
+  An attacker can ask for a name such as ../../etc/passwd and read files that should be private, such
+  as passwords and source code. If the program writes or deletes the file, they can also overwrite or
+  remove files.
+recommendation: >-
+  Build the full path, call resolve() so that every ".." is gone, and then check with is_relative_to()
+  that the result is still inside your folder. If you only need a file name, use secure_filename() from
+  Werkzeug. In Flask, send_from_directory() does the check for you.
 examples:
   python:
-    vulnerable: TODO(M1-5)
-    fixed: TODO(M1-5)
+    vulnerable: |
+      name = request.args.get("name")
+      text = open("/srv/files/" + name).read()
+    fixed: |
+      folder = Path("/srv/files").resolve()
+      path = (folder / request.args.get("name")).resolve()
+      if not path.is_relative_to(folder):
+          abort(404)
+      text = path.read_text()

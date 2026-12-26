@@ -27,9 +27,34 @@ users understand the tool's boundaries.
   as cache keys, ETag generation, or legacy checksum compatibility) are still flagged because the
   detector cannot distinguish security-sensitive uses from non-cryptographic checksums.
 
-### Python and C/common detectors (Members 1 & 3)
+### Python detectors (Member 1)
 
-- Pending addition by Member 1 (M1-5) and Member 3 (M3-7) when their detectors are merged.
+All four:
+
+- A check with a regular expression, such as `if not re.fullmatch("[a-z]+", name): return`, is not
+  understood, because the tool cannot decide if an expression is strict enough. The same is true for a
+  check inside another function, such as `if not is_valid(name): return`.
+- If data passes through one of your own functions, we expect that it is still untrusted and report it with
+  medium confidence. This is wrong when that function cleans the data.
+
+For each rule:
+
+- **SQL injection (`sql-injection`):** A parameter that is joined into the query is reported with medium
+  confidence, even if every caller passes a fixed value. Any method called `execute` counts, also on an
+  object that has nothing to do with a database.
+- **OS command injection (`os-command-injection`):** A parameter that is joined into a command is reported
+  with medium confidence in the same way. A Python program for its own user is also reported when it puts
+  `sys.argv` into a shell command, although that user can already run commands.
+- **Path traversal (`path-traversal`):** The check `path.relative_to(folder)` inside `try` and `except
+  ValueError` is safe but is reported. So are `Path(name).name` and a check such as `if ".." in name`. The
+  last one is not a complete check, because the name can be an absolute path.
+- **Insecure deserialization (`insecure-deserialization`):** Every use of `pickle.loads` and similar functions
+  is reported, unless the data is a fixed value. If the tool sees no untrusted source, for example for a
+  cache file of the program itself, the confidence is low. Data with a checked signature is also reported.
+
+### C and credentials detectors (Member 3)
+
+- Pending addition by Member 3 (M3-7) when the detectors are merged.
 
 ## Known false negatives
 
@@ -45,9 +70,33 @@ users understand the tool's boundaries.
   files (e.g., `const alg = "md5"; crypto.createHash(alg)`), nor third-party npm wrappers such as
   `md5()`.
 
-### Python and C/common detectors (Members 1 & 3)
+### Python detectors (Member 1)
 
-- Pending addition by Member 1 (M1-5) and Member 3 (M3-7) when their detectors are merged.
+All four:
+
+- Data is followed inside one function only. It is lost when it goes through a global variable, an attribute
+  that another method reads, a nested function that uses a variable of the outer one, or a method such as
+  `store.get(name)`.
+- Sources are the request objects of Flask, Django, FastAPI and Starlette, `input()`, `sys.argv` and
+  `sys.stdin`. Data from a database, a file, a socket or an environment variable is not a source.
+- `from module import *` and functions that are stored in a variable (`run = os.system`) are not followed.
+
+For each rule:
+
+- **SQL injection:** A function that only passes its parameter on, such as `def query(sql): db.execute(sql)`, is
+  not reported. Query functions with other names, such as `fetch` in asyncpg, are not known.
+- **OS command injection:** `subprocess.run(name)` without a shell is not reported, although the user then
+  chooses the program. Dangerous options, such as a host name that starts with `-`, are not reported.
+- **Path traversal:** An ordinary function parameter is not a source here, because almost every function that
+  opens a file has one. `sys.argv` is not a source either. The check `path.startswith("/srv/files")` is
+  accepted, although it also allows a folder called `/srv/files-old`. Archives that are unpacked with
+  `extractall` are not checked.
+- **Insecure deserialization:** Only a fixed list of functions is known. `shelve`, `numpy.load` and `torch.load`
+  are not in it.
+
+### C and credentials detectors (Member 3)
+
+- Pending addition by Member 3 (M3-7) when the detectors are merged.
 
 ## Limits of the approach
 
