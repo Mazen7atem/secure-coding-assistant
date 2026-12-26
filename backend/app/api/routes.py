@@ -19,6 +19,7 @@ from app.contracts.models import (
     ScanResult,
 )
 from app.engine import registry, scanner
+from app.reporting import compare as scan_compare
 from app.reporting import export
 
 router = APIRouter(prefix="/api")
@@ -34,13 +35,6 @@ class SnippetRequest(BaseModel):
 class ReportFormat(StrEnum):
     HTML = "html"
     JSON = "json"
-
-
-def _find_mock_scan(scan_id: str) -> ScanResult:
-    scan = mock.mock_scan()
-    if scan_id != scan.id:
-        raise HTTPException(status_code=404, detail="Scan not found")
-    return scan
 
 
 def _run_and_store(files: list[InputFile], response: Response) -> ScanResult:
@@ -143,8 +137,9 @@ def get_report(scan_id: str, format: ReportFormat = ReportFormat.HTML) -> Respon
 
 @router.get("/scans/{before_id}/compare/{after_id}")
 def compare_scans(before_id: str, after_id: str, response: Response) -> CompareResult:
-    # TODO(M2-4): use app.reporting.compare.
-    _find_mock_scan(before_id)
-    _find_mock_scan(after_id)
-    response.headers.update(mock.MOCK_HEADERS)
-    return mock.mock_compare()
+    before, before_is_mock = _find_scan(before_id)
+    after, after_is_mock = _find_scan(after_id)
+    result = scan_compare.compare(before, after)
+    if before_is_mock or after_is_mock or result.mock:
+        response.headers.update(mock.MOCK_HEADERS)
+    return result

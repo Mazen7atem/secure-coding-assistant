@@ -10,7 +10,7 @@
 | **M2-1** | #12 | Scan endpoints and in-memory `ScanStore` | Implemented (awaits M1-2, M1-3 for live engine calls) |
 | **M2-2** | #13 | Safe file and `.zip` uploads | Done |
 | **M2-3** | #14 | HTML & JSON report export | Done |
-| **M2-4** | #15 | Compare two scans (`fixed` / `remaining` / `new`) | Pending |
+| **M2-4** | #15 | Compare two scans (`fixed` / `remaining` / `new`) | Done |
 | **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Pending |
 | **M2-6** | #17 | JavaScript detectors and YAML rules | Pending |
 | **M2-7** | #18 | JavaScript samples and tests | Pending |
@@ -142,3 +142,44 @@
 - `.venv/bin/ruff check .` — All checks passed
 - `.venv/bin/ruff format --check .` — 64 files already formatted
 - `.venv/bin/pytest -v` — 79 passed (including 5 report export unit tests in `tests/reporting/test_export.py` and real + mock download tests in `tests/api/test_api.py`)
+
+---
+
+## M2-4 (Issue #15): Compare Two Scans
+
+**Objective:** Compare an earlier scan against a later scan and classify findings into `fixed`, `remaining`, and `new` without relying on line numbers (so inserting or removing lines above a finding still reports it as `remaining`).
+
+### Files Changed / Added
+
+1. **`backend/app/reporting/compare.py`** *(modified)*
+   - **`_fingerprint(finding: Finding) -> tuple[str, str, str]`**: Builds a line-independent key `(rule_id, file, normalized_snippet)` where `normalized_snippet` collapses leading/trailing/internal whitespace (`" ".join(finding.snippet.split())`), so shifting lines or changing indentation still matches.
+   - **`compare(before: ScanResult, after: ScanResult) -> CompareResult`**:
+     - Indexes `before.findings` into per-fingerprint FIFO queues (`defaultdict(deque)`) so duplicate identical vulnerable lines match 1-to-1 instead of collapsing as a set.
+     - Classifies each `after` finding into `remaining` (consuming one matching entry from `before`) or `new` (if no match exists).
+     - Collects all unconsumed findings from `before` into `fixed` (preserving original order).
+     - Sets `mock = before.mock or after.mock`.
+
+2. **`backend/app/api/routes.py`** *(modified)*
+   - Wired `GET /api/scans/{before_id}/compare/{after_id}` to look up both scans via `_find_scan(...)` (returning `404` if either is missing) and call `scan_compare.compare(before, after)`.
+   - Only attaches `X-Mock-Data: true` when at least one compared scan is mock data.
+   - Removed the now-unused `_find_mock_scan` helper.
+
+3. **`tests/reporting/test_compare.py`** *(created)*
+   - Unit tests verifying:
+     - Adding lines and changing indentation above a finding still reports it in `remaining` with the updated line number.
+     - Mixed `fixed`, `remaining`, and `new` classification returns `before` objects in `fixed` and `after` objects in `remaining`/`new`.
+     - Duplicate identical vulnerable lines match 1-to-1 (both fixing 1 of 2 and adding 1 to 1).
+     - Identical snippets in different files or under different rules do not falsely match.
+     - Empty scans compare cleanly.
+
+4. **`tests/api/test_api.py`** *(modified)*
+   - Updated `test_compare` for the real `compare()` behavior on `mock-scan`.
+   - Added `test_compare_real_stored_scans_handles_shifted_lines` testing `GET /api/scans/{before_id}/compare/{after_id}` on two real stored scans without `X-Mock-Data`.
+
+5. **`README.md`** *(modified)*
+   - Updated Project Status table to mark `compare.py` and `GET /api/scans/{before}/compare/{after}` as implemented.
+
+### Verification
+- `.venv/bin/ruff check .` — All checks passed
+- `.venv/bin/ruff format --check .` — 65 files already formatted
+- `.venv/bin/pytest -v` — 85 passed (including 5 scan comparison unit tests in `tests/reporting/test_compare.py` and real + mock compare API tests in `tests/api/test_api.py`)
