@@ -4,15 +4,15 @@ from tree_sitter import Node
 
 from app.contracts.detector import Detector, SourceFile
 from app.contracts.models import Language, RawFinding
+from app.detectors.javascript._assignments import Assignments
 from app.detectors.javascript._helpers import (
     call_arguments,
     call_name,
     collect_assignments,
-    is_static_string,
+    every_part_is_safe,
     make_finding,
     node_text,
     trace_to_sink,
-    unwrap_parens,
     walk,
 )
 
@@ -29,20 +29,14 @@ HTML_SANITIZERS = frozenset(
 )
 
 
-def _is_sanitized(expr: Node, assignments: dict[str, Node], seen: set[str] | None = None) -> bool:
-    """Return True if `expr` is directly produced by a recognized HTML sanitizer."""
-    expr = unwrap_parens(expr)
-    if expr.type == "call_expression":
-        callee = call_name(expr)
-        if callee in HTML_SANITIZERS or callee.endswith(".sanitize"):
-            return True
-    if expr.type == "identifier":
-        name = node_text(expr)
-        seen = seen or set()
-        if name in assignments and name not in seen:
-            seen.add(name)
-            return _is_sanitized(assignments[name], assignments, seen)
-    return False
+def _is_sanitizer_call(expr: Node) -> bool:
+    callee = call_name(expr) if expr.type == "call_expression" else ""
+    return callee in HTML_SANITIZERS or callee.endswith(".sanitize")
+
+
+def _is_safe_html(expr: Node, assignments: Assignments) -> bool:
+    """Return True if every part of `expr` is static or produced by an HTML sanitizer."""
+    return every_part_is_safe(expr, assignments, _is_sanitizer_call, split_text=True)
 
 
 class CrossSiteScriptingDetector(Detector):
@@ -63,8 +57,7 @@ class CrossSiteScriptingDetector(Detector):
                     and right is not None
                     and left.type == "member_expression"
                     and node_text(left.child_by_field_name("property")) in HTML_PROPERTIES
-                    and not is_static_string(right)
-                    and not _is_sanitized(right, assignments)
+                    and not _is_safe_html(right, assignments)
                 ):
                     prop = node_text(left.child_by_field_name("property"))
                     confidence, trace = trace_to_sink(right, node, prop, assignments)
@@ -88,11 +81,7 @@ class CrossSiteScriptingDetector(Detector):
                 elif callee.endswith(".insertAdjacentHTML") and len(args) >= 2:
                     html_arg = args[1]
 
-                if (
-                    html_arg is not None
-                    and not is_static_string(html_arg)
-                    and not _is_sanitized(html_arg, assignments)
-                ):
+                if html_arg is not None and not _is_safe_html(html_arg, assignments):
                     confidence, trace = trace_to_sink(html_arg, node, f"{callee}()", assignments)
                     findings.append(
                         make_finding(

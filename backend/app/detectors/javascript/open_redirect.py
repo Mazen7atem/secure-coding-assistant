@@ -4,10 +4,12 @@ from tree_sitter import Node
 
 from app.contracts.detector import Detector, SourceFile
 from app.contracts.models import Language, RawFinding
+from app.detectors.javascript._assignments import Assignments
 from app.detectors.javascript._helpers import (
     call_arguments,
     call_name,
     collect_assignments,
+    every_part_is_safe,
     is_static_string,
     make_finding,
     node_text,
@@ -53,50 +55,19 @@ def _is_static_allowlist_object(node: Node) -> bool:
     return True
 
 
-def _is_safe_redirect_expr(
-    expr: Node,
-    assignments: dict[str, Node],
-    seen: set[str] | None = None,
-) -> bool:
+def _is_safe_redirect_expr(expr: Node, assignments: Assignments) -> bool:
     """Return True if `expr` is a static URL or a lookup into a static allowlist object."""
-    expr = unwrap_parens(expr)
-    if is_static_string(expr):
-        return True
 
-    # Allowlist lookup: ALLOWED[key]
-    if expr.type == "subscript_expression":
-        obj = expr.child_by_field_name("object")
-        if obj is not None and obj.type == "identifier":
-            rhs = assignments.get(node_text(obj))
-            if rhs is not None and _is_static_allowlist_object(rhs):
-                return True
+    def is_allowlist_lookup(part: Node) -> bool:  # ALLOWED[key]
+        obj = part.child_by_field_name("object") if part.type == "subscript_expression" else None
+        if obj is None or obj.type != "identifier":
+            return False
+        values = assignments.values_of(obj)
+        return bool(values) and all(
+            value is not None and _is_static_allowlist_object(value) for value in values
+        )
 
-    # Allowlist lookup with fallback: ALLOWED[key] || "/home" or ALLOWED[key] ?? "/home"
-    if expr.type == "binary_expression":
-        op = node_text(expr.child_by_field_name("operator"))
-        left = expr.child_by_field_name("left")
-        right = expr.child_by_field_name("right")
-        if op in {"||", "??"} and left is not None and right is not None:
-            return _is_safe_redirect_expr(left, assignments, seen) and _is_safe_redirect_expr(
-                right, assignments, seen
-            )
-
-    if expr.type == "ternary_expression":
-        consequence = expr.child_by_field_name("consequence")
-        alternative = expr.child_by_field_name("alternative")
-        if consequence is not None and alternative is not None:
-            return _is_safe_redirect_expr(
-                consequence, assignments, seen
-            ) and _is_safe_redirect_expr(alternative, assignments, seen)
-
-    if expr.type == "identifier":
-        name = node_text(expr)
-        seen = seen or set()
-        if name in assignments and name not in seen:
-            seen.add(name)
-            return _is_safe_redirect_expr(assignments[name], assignments, seen)
-
-    return False
+    return every_part_is_safe(expr, assignments, is_allowlist_lookup, split_text=False)
 
 
 class OpenRedirectDetector(Detector):
