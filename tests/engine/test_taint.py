@@ -225,6 +225,8 @@ def test_branches(lines, statements, expected):
         (["if x in input():", "    os.system(x)"], [4]),
         (["if x in request.args:", "    os.system(x)"], [4]),
         (["if x == f'{x}':", "    os.system(x)"], [4]),
+        (["if not x.isalnum():", "    return", "os.system(x)"], []),
+        (["if x.isalnum():", "    pass", "os.system(x)"], [5]),
         (["while x not in ALLOWED:", "    x = input()", "os.system(x)"], []),
     ],
 )

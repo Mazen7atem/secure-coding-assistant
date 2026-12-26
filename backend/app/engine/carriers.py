@@ -59,5 +59,10 @@ STOPPING_FUNCTIONS = frozenset(
     {"abort", "flask.abort", "exit", "quit", "_exit", "sys.exit", "os._exit", "process.exit"}
 )
 
+# If `name.isalnum()` is true, the text has no special characters, such as quotes or dots.
+SAFE_TEXT_CHECKS = frozenset(
+    {"*.isalnum", "*.isalpha", "*.isdigit", "*.isdecimal", "*.isnumeric", "*.isidentifier"}
+)
+
 # `ALLOWED.includes(x)` in JavaScript, like `x in ALLOWED` in Python.
 MEMBERSHIP_METHODS = frozenset({"*.includes", "*.has"})
