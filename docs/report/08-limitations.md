@@ -35,6 +35,8 @@ All four:
 - A check with a regular expression, such as `if not re.fullmatch("[a-z]+", name): return`, is not
   understood, because the tool cannot decide if an expression is strict enough. The same is true for a
   check inside another function, such as `if not is_valid(name): return`.
+- An object is taken for a web request because of its name, `request`, not because of its type. A program that
+  sends requests can use the same name.
 - If data passes through one of your own functions, we expect that it is still untrusted and report it with
   medium confidence. This is wrong when that function cleans the data.
 
