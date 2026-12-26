@@ -1,13 +1,23 @@
-# Owner: Member 1. TODO(M1-5): replace every TODO text.
+# Owner: Member 1.
 id: insecure-deserialization
 name: Insecure deserialization
 cwe: CWE-502
 owasp: "A08:2025 Software or Data Integrity Failures"
 severity: critical
-explanation: TODO(M1-5)
-danger: TODO(M1-5)
-recommendation: TODO(M1-5)
+explanation: >-
+  Deserialization turns stored data back into Python objects. Some functions, such as pickle.loads and
+  yaml.load with an unsafe loader, let the data decide which objects are created and which functions
+  are called.
+danger: >-
+  An attacker who can change the data can run their own code on the server while the data is being read.
+  This happens before your program can check the result.
+recommendation: >-
+  Use a format that only holds simple values. Use json.loads for data from users, and yaml.safe_load for
+  YAML. Then check that the result has the fields you expect. Use pickle only for data that nobody else
+  can change.
 examples:
   python:
-    vulnerable: TODO(M1-5)
-    fixed: TODO(M1-5)
+    vulnerable: |
+      cart = pickle.loads(request.get_data())
+    fixed: |
+      cart = json.loads(request.get_data())
