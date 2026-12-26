@@ -37,12 +37,11 @@ class ReportFormat(StrEnum):
     JSON = "json"
 
 
-def _run_and_store(files: list[InputFile], response: Response) -> ScanResult:
+def _run_and_store(files: list[InputFile]) -> ScanResult:
     try:
         result = scanner.scan(files)
-    except NotImplementedError:
-        response.headers.update(mock.MOCK_HEADERS)
-        return mock.mock_scan()
+    except registry.RuleError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     scan_store.add(result)
     return result
 
@@ -53,12 +52,11 @@ def list_languages() -> list[LanguageInfo]:
 
 
 @router.get("/rules")
-def list_rules(response: Response) -> list[RuleSummary]:
+def list_rules() -> list[RuleSummary]:
     try:
         rules = registry.load_rules()
-    except NotImplementedError:
-        response.headers.update(mock.MOCK_HEADERS)
-        return mock.mock_rules()
+    except registry.RuleError as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
     return [
         RuleSummary(
             languages=list(rule.examples),
@@ -69,36 +67,34 @@ def list_rules(response: Response) -> list[RuleSummary]:
 
 
 @router.post("/scan/snippet")
-def scan_snippet(request: SnippetRequest, response: Response) -> ScanResult:
+def scan_snippet(request: SnippetRequest) -> ScanResult:
     try:
         input_file = uploads.read_snippet(request.code, request.language, request.filename)
     except uploads.UploadError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    return _run_and_store([input_file], response)
+    return _run_and_store([input_file])
 
 
 @router.post("/scan/file")
-def scan_file(
-    file: UploadFile, language: Annotated[Language, Form()], response: Response
-) -> ScanResult:
+def scan_file(file: UploadFile, language: Annotated[Language, Form()]) -> ScanResult:
     try:
         input_file = uploads.read_file(file.filename or "", file.file, language)
     except uploads.UploadError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    return _run_and_store([input_file], response)
+    return _run_and_store([input_file])
 
 
 @router.post("/scan/project")
-def scan_project(file: UploadFile, response: Response) -> ScanResult:
+def scan_project(file: UploadFile) -> ScanResult:
     try:
         input_files = uploads.read_project(file.file)
     except uploads.UploadError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    return _run_and_store(input_files, response)
+    return _run_and_store(input_files)
 
 
 def _find_scan(scan_id: str) -> tuple[ScanResult, bool]:
-    """Look up a scan in memory, falling back to the mock scan until M1-3 lands."""
+    """Look up a scan in memory. The id `mock-scan` always returns the example scan."""
     scan = scan_store.get(scan_id)
     if scan is not None:
         return scan, False

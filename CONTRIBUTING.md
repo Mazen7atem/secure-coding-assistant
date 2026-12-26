@@ -5,7 +5,8 @@
 - Nobody pushes directly to `main`. All changes arrive through a pull request.
 - Name branches `m<member number>/<topic>`, such as `m1/taint-tracking`. Use `all/<topic>` for shared
   work.
-- Every pull request needs one review from a teammate and a green CI run.
+- A pull request can be merged when CI is green. There is no review for each pull request. Instead, all
+  three members review the whole project together before delivery.
 - Keep pull requests small: one task, or one part of a task.
 - Write `Closes #<issue number>` in the description, so that merging closes the issue.
 
