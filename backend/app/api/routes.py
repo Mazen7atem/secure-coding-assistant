@@ -1,5 +1,6 @@
 """All API routes. Owner: Member 2. The API is documented in docs/api.md."""
 
+import re
 from enum import StrEnum
 from typing import Annotated
 
@@ -18,6 +19,7 @@ from app.contracts.models import (
     ScanResult,
 )
 from app.engine import registry, scanner
+from app.reporting import export
 
 router = APIRouter(prefix="/api")
 scan_store = ScanStore()
@@ -101,31 +103,42 @@ def scan_project(file: UploadFile, response: Response) -> ScanResult:
     return _run_and_store(input_files, response)
 
 
-@router.get("/scans/{scan_id}")
-def get_scan(scan_id: str, response: Response) -> ScanResult:
+def _find_scan(scan_id: str) -> tuple[ScanResult, bool]:
+    """Look up a scan in memory, falling back to the mock scan until M1-3 lands."""
     scan = scan_store.get(scan_id)
     if scan is not None:
-        return scan
-    if scan_id == mock.mock_scan().id:
-        response.headers.update(mock.MOCK_HEADERS)
-        return mock.mock_scan()
+        return scan, False
+    mock_result = mock.mock_scan()
+    if scan_id == mock_result.id:
+        return mock_result, True
     raise HTTPException(status_code=404, detail="Scan not found")
+
+
+def _safe_report_filename(scan_id: str, extension: str) -> str:
+    cleaned = re.sub(r"[^A-Za-z0-9_-]", "_", scan_id).strip("_") or "scan"
+    return f"report-{cleaned}.{extension}"
+
+
+@router.get("/scans/{scan_id}")
+def get_scan(scan_id: str, response: Response) -> ScanResult:
+    scan, is_mock = _find_scan(scan_id)
+    if is_mock:
+        response.headers.update(mock.MOCK_HEADERS)
+    return scan
 
 
 @router.get("/scans/{scan_id}/report")
 def get_report(scan_id: str, format: ReportFormat = ReportFormat.HTML) -> Response:
-    # TODO(M2-3): use app.reporting.export.
-    scan = _find_mock_scan(scan_id)
+    scan, is_mock = _find_scan(scan_id)
     if format is ReportFormat.JSON:
-        content, media_type = scan.model_dump_json(indent=2), "application/json"
+        content, media_type = export.to_json(scan), "application/json"
     else:
-        content, media_type = mock.MOCK_REPORT_HTML, "text/html"
-    disposition = f'attachment; filename="mock-report.{format.value}"'
-    return Response(
-        content=content,
-        media_type=media_type,
-        headers={**mock.MOCK_HEADERS, "Content-Disposition": disposition},
-    )
+        content, media_type = export.to_html(scan), "text/html; charset=utf-8"
+    filename = _safe_report_filename(scan.id, format.value)
+    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    if is_mock or scan.mock:
+        headers.update(mock.MOCK_HEADERS)
+    return Response(content=content, media_type=media_type, headers=headers)
 
 
 @router.get("/scans/{before_id}/compare/{after_id}")

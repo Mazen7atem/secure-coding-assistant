@@ -261,14 +261,16 @@ it. A **detector** is done when:
 | `GET /api/languages` | Works |
 | `GET /api/rules` | Wired to `registry.load_rules()` (falls back to mock fixture until M1-2 is merged) |
 | Scan endpoints (`POST /api/scan/*`, `GET /api/scans/{id}`) | Wired to `scanner.scan()`, `uploads`, and `ScanStore` (falls back to mock until M1-3 and M2-2 are merged) |
-| Report and compare endpoints | **Mock**: they ignore the input and return example data |
+| Report endpoint (`GET /api/scans/{id}/report`) | Implemented (HTML with Jinja2 autoescape and JSON downloads) |
+| Compare endpoint | **Mock**: ignores input and returns example data |
 | Web page | **Mock**: one button shows the example scan as raw JSON |
 | Parser, registry, scanner, taint tracking | Not implemented |
 | All 12 detectors | Not implemented |
 | Rule files | Name, CWE, OWASP and severity are filled in. The text is TODO |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
 | Safe uploads (`uploads.py`) | Implemented (size/count limits, allowed extensions, zip-slip & zip-bomb guards, temp cleanup) |
-| Report export, compare | Not implemented |
+| Report export (`export.py`) | Implemented (JSON and autoescaped HTML) |
+| Compare scans (`compare.py`) | Not implemented |
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Samples and evaluation | Not implemented |
 | Report and presentation | Outlines only |

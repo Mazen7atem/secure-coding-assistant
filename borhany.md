@@ -9,7 +9,7 @@
 |---|---|---|---|
 | **M2-1** | #12 | Scan endpoints and in-memory `ScanStore` | Implemented (awaits M1-2, M1-3 for live engine calls) |
 | **M2-2** | #13 | Safe file and `.zip` uploads | Done |
-| **M2-3** | #14 | HTML & JSON report export | Pending |
+| **M2-3** | #14 | HTML & JSON report export | Done |
 | **M2-4** | #15 | Compare two scans (`fixed` / `remaining` / `new`) | Pending |
 | **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Pending |
 | **M2-6** | #17 | JavaScript detectors and YAML rules | Pending |
@@ -101,3 +101,44 @@
 - `.venv/bin/ruff check .` — All checks passed
 - `.venv/bin/ruff format --check .` — 63 files already formatted
 - `.venv/bin/pytest -v` — 73 passed (including 25 safe-upload unit tests in `tests/api/test_uploads.py` and HTTP upload error tests in `tests/api/test_api.py`)
+
+---
+
+## M2-3 (Issue #14): Report Export
+
+**Objective:** Export any scan result as a downloadable HTML or JSON security report, ensuring all untrusted scanned code (such as `<script>` tags) is HTML-escaped and displayed safely as text.
+
+### Files Changed / Added
+
+1. **`backend/app/reporting/export.py`** *(modified)*
+   - **`_JINJA_ENV = Environment(autoescape=True)`**: Configures Jinja2 with HTML autoescaping enabled globally so every interpolated value (code snippets, file paths, traces, examples, errors) is automatically escaped.
+   - **`_REPORT_TEMPLATE`**: Self-contained offline HTML5 report template with inline CSS showing:
+     - Scan header metadata (scan ID, ISO timestamp, files scanned, total findings, and optional mock-data banner).
+     - Severity count summary cards (`critical`, `high`, `medium`, `low`).
+     - Detailed finding cards with severity/confidence badges, rule ID, CWE, OWASP category, `file:line` location, escaped code snippet, optional data-flow trace, explanation, danger, recommendation, and vulnerable/fixed code examples.
+     - Friendly empty state when no vulnerabilities are found, and a Scan Errors section when partial errors exist.
+   - **`to_json(scan: ScanResult) -> str`**: Serializes the `ScanResult` to indented JSON via Pydantic's `model_dump_json(indent=2)`.
+   - **`to_html(scan: ScanResult) -> str`**: Renders `_REPORT_TEMPLATE` with the scan data and severity ordering.
+
+2. **`backend/app/api/routes.py`** *(modified)*
+   - **`_find_scan(scan_id)`**: Shared lookup helper used by `GET /api/scans/{scan_id}` and `GET /api/scans/{scan_id}/report` (checks `scan_store` first, with temporary fallback to `mock-scan` until M1-3 retires mock scans).
+   - **`_safe_report_filename(scan_id, extension)`**: Sanitizes `scan_id` to `[A-Za-z0-9_-]` before placing it in the `Content-Disposition` attachment header to prevent header injection.
+   - **`GET /api/scans/{scan_id}/report` (`get_report`)**: Calls `export.to_json(scan)` or `export.to_html(scan)`, sets `Content-Disposition: attachment; filename="report-<id>.<ext>"`, and only includes `X-Mock-Data: true` when exporting mock data.
+
+3. **`tests/reporting/test_export.py`** *(created)*
+   - Verifies JSON roundtrip serialization against `ScanResult`.
+   - Verifies HTML includes summary metadata, severity counts, findings, traces, and errors.
+   - Verifies `<script>alert(1)</script>` from `fixtures/sample_scan.json` and injected `<script>` / `<img onerror>` payloads across filenames, snippets, traces, examples, and errors are escaped as text with zero raw script/img tags.
+   - Verifies clean scans with zero findings render properly.
+
+4. **`tests/api/test_api.py`** *(modified)*
+   - Extended `test_report_is_a_download` to assert `<script>` is escaped in downloaded HTML and JSON parses cleanly.
+   - Added `test_report_downloads_real_stored_scan_in_both_formats` proving real stored scans download as HTML and JSON attachments without `X-Mock-Data`.
+
+5. **`README.md`** *(modified)*
+   - Updated Project Status table to mark `export.py` and `GET /api/scans/{id}/report` as implemented.
+
+### Verification
+- `.venv/bin/ruff check .` — All checks passed
+- `.venv/bin/ruff format --check .` — 64 files already formatted
+- `.venv/bin/pytest -v` — 79 passed (including 5 report export unit tests in `tests/reporting/test_export.py` and real + mock download tests in `tests/api/test_api.py`)
