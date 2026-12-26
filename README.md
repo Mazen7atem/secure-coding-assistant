@@ -272,7 +272,8 @@ it. A **detector** is done when:
 | Report export (`export.py`) | Implemented (JSON and autoescaped HTML) |
 | Compare scans (`compare.py`) | Implemented (line-shift-resilient multiset matching) |
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
-| Samples and evaluation | Not implemented |
+| Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
+| Samples | Not implemented |
 | Report and presentation | Outlines only |
 
 Mock API responses have the header `X-Mock-Data: true`. Mock scans and comparisons also contain

@@ -11,7 +11,7 @@
 | **M2-2** | #13 | Safe file and `.zip` uploads | Done |
 | **M2-3** | #14 | HTML & JSON report export | Done |
 | **M2-4** | #15 | Compare two scans (`fixed` / `remaining` / `new`) | Done |
-| **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Pending |
+| **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Done |
 | **M2-6** | #17 | JavaScript detectors and YAML rules | Pending |
 | **M2-7** | #18 | JavaScript samples and tests | Pending |
 | **M2-8** | #19 | Report sections (`06`, `07`, `08`) | Pending |
@@ -183,3 +183,35 @@
 - `.venv/bin/ruff check .` — All checks passed
 - `.venv/bin/ruff format --check .` — 65 files already formatted
 - `.venv/bin/pytest -v` — 85 passed (including 5 scan comparison unit tests in `tests/reporting/test_compare.py` and real + mock compare API tests in `tests/api/test_api.py`)
+
+---
+
+## M2-5 (Issue #16): Evaluation Script
+
+**Objective:** Run the scanner across all files in `samples/`, compare detected findings against `evaluation/expected.yaml`, and print true positives (TP), false positives (FP), false negatives (FN), precision, and recall for all 12 vulnerability types in one command (`python evaluation/evaluate.py`).
+
+### Files Changed / Added
+
+1. **`evaluation/evaluate.py`** *(modified)*
+   - **`RuleMetrics` & `EvaluationReport`**: Dataclasses storing per-rule TP, FP, FN, derived `precision` (`TP / (TP + FP)` or `None` when denominator is 0), `recall` (`TP / (TP + FN)` or `None`), overall `TOTAL`, unlisted sample warnings, and individual FP/FN lists.
+   - **`load_rule_ids(rules_dir)`**: Discovers all 12 rule IDs from `backend/app/rules/*.yaml` so the output table always covers every vulnerability type.
+   - **`load_expected(expected_path)`**: Parses `evaluation/expected.yaml` with `yaml.safe_load` into expected `(rule_id, line)` tuples per relative file path.
+   - **`discover_sample_files(samples_dir)` & `load_input_files(...)`**: Finds supported source files under `samples/vulnerable/` and `samples/fixed/` using shared `LANGUAGES` extensions and reads them safely as UTF-8 text (never executed or imported). Fails loudly if an `expected.yaml` entry points to a missing file.
+   - **`scan_samples(files)` & `_scan_with_available_detectors(files)`**: Calls `app.engine.scanner.scan(files)`. If M1-3 is still a `NotImplementedError` stub, falls back cleanly to parsing with tree-sitter and running any already-implemented `Detector` subclasses so evaluation works immediately as detectors are added.
+   - **`score_findings(...)`**: Uses `Counter` multisets keyed by `(file, rule_id, line)` to compute exact TP, FP, FN, precision, and recall per rule plus micro-averaged `TOTAL`.
+   - **`format_table(report)` & `main(argv)`**: Prints an aligned table for all 12 types + `TOTAL` in one command (`python evaluation/evaluate.py`), with optional `--samples`, `--expected`, and `--details` flags.
+
+2. **`tests/test_evaluate.py`** *(created)*
+   - Verifies TP/FP/FN/precision/recall math (including partial scores, FP-only rules, and 0-denominator `N/A` cases).
+   - Verifies end-to-end `evaluate()` on temporary vulnerable/fixed samples + `expected.yaml` and warning for unlisted sample files.
+   - Verifies missing sample files in `expected.yaml` raise `FileNotFoundError`.
+   - Verifies running `main([])` prints all 12 rule IDs and `TOTAL`.
+
+3. **`README.md`** *(modified)*
+   - Updated Project Status table to mark `evaluation/evaluate.py` as implemented.
+
+### Verification
+- `.venv/bin/ruff check .` — All checks passed
+- `.venv/bin/ruff format --check .` — 66 files already formatted
+- `.venv/bin/pytest -v` — 89 passed (including 4 evaluation tests in `tests/test_evaluate.py`)
+- `.venv/bin/python evaluation/evaluate.py` — prints the TP/FP/FN/Precision/Recall table for all 12 vulnerability types plus `TOTAL`
