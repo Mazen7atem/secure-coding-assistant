@@ -274,7 +274,7 @@ it. A **detector** is done when:
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
 | Samples | 8 JavaScript samples (4 vulnerable, 4 fixed) implemented (M2-7); Python and C/common pending |
-| Report and presentation | Outlines only |
+| Report and presentation | Sections 06, 07, 08 written (M2-8; section 07/08 pending M1 & M3 final numbers); remaining sections and slides are outlines |
 
 Mock API responses have the header `X-Mock-Data: true`. Mock scans and comparisons also contain
 `"mock": true`, and the page then shows a "Mock data" banner. Update this table when you finish a

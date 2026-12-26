@@ -14,13 +14,15 @@
 | **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Done |
 | **M2-6** | #17 | JavaScript detectors and YAML rules | Done |
 | **M2-7** | #18 | JavaScript samples and tests | Done |
-| **M2-8** | #19 | Report sections (`06`, `07`, `08`) | Pending |
+| **M2-8** | #19 | Report sections (`06`, `07`, `08`) | Written (refresh 07/08 once M1 & M3 merge) |
 
 ---
 
 ## M2-1 (Issue #12): Scan Endpoints and Scan Store
 
 **Objective:** Replace the mock scan and rule endpoints with real ones, and keep scans in memory with a size limit so scans can be read again by ID and the oldest scan is dropped when the limit is reached.
+
+**Description:** Connects the FastAPI HTTP layer (`backend/app/api/routes.py`) to the analysis engine and adds a thread-safe, bounded in-memory FIFO cache (`ScanStore` in `backend/app/api/store.py`). Whenever a user submits a code snippet, single file, or `.zip` project, the API scans it, stores the resulting `ScanResult` under its ID, and lets the user retrieve it later via `GET /api/scans/{scan_id}`—evicting the oldest scan automatically once `max_scans` is reached. Temporary `NotImplementedError` fallbacks keep the server and Member 3's UI working until Member 1 merges M1-2 and M1-3.
 
 ### Files Changed / Added
 
@@ -68,6 +70,8 @@
 
 **Objective:** Implement safe handling for snippets, single file uploads, and `.zip` project archives with size and file-count limits, zip-slip and zip-bomb protection, allowed extension checks, and guaranteed cleanup of temporary files—without ever executing uploaded code.
 
+**Description:** Hardens the upload boundary in `backend/app/api/uploads.py` so untrusted user code is strictly validated and decoded as UTF-8 text before ever reaching the scanner. Enforces chunked streaming size limits, file and archive entry limits, language-matched extensions, zip-slip and symlink rejection, zip-bomb decompression/ratio guards, and automatic `TemporaryDirectory` cleanup on both success and failure, translating every `UploadError` into clear HTTP `400`/`413` responses in `routes.py`.
+
 ### Files Changed / Added
 
 1. **`backend/app/api/uploads.py`** *(modified)*
@@ -107,6 +111,8 @@
 ## M2-3 (Issue #14): Report Export
 
 **Objective:** Export any scan result as a downloadable HTML or JSON security report, ensuring all untrusted scanned code (such as `<script>` tags) is HTML-escaped and displayed safely as text.
+
+**Description:** Builds the report generation module (`backend/app/reporting/export.py`) and connects it to `GET /api/scans/{scan_id}/report`. JSON reports serialize the full `ScanResult` contract for machine consumption, while HTML reports render a self-contained offline dashboard using Jinja2 `Environment(autoescape=True)` so attacker-controlled code snippets, file names, traces, and errors can never execute scripts in the viewer's browser.
 
 ### Files Changed / Added
 
@@ -149,6 +155,8 @@
 
 **Objective:** Compare an earlier scan against a later scan and classify findings into `fixed`, `remaining`, and `new` without relying on line numbers (so inserting or removing lines above a finding still reports it as `remaining`).
 
+**Description:** Powers the **Verify** step of the assistant by diffing two stored scans in `backend/app/reporting/compare.py` and exposing the diff at `GET /api/scans/{before_id}/compare/{after_id}`. Uses a line-independent `(rule_id, file, normalized_snippet)` fingerprint with 1-to-1 FIFO multiset matching so adding lines or re-indenting code does not break tracking, and duplicate identical vulnerable lines are counted accurately.
+
 ### Files Changed / Added
 
 1. **`backend/app/reporting/compare.py`** *(modified)*
@@ -190,6 +198,8 @@
 
 **Objective:** Run the scanner across all files in `samples/`, compare detected findings against `evaluation/expected.yaml`, and print true positives (TP), false positives (FP), false negatives (FN), precision, and recall for all 12 vulnerability types in one command (`python evaluation/evaluate.py`).
 
+**Description:** Provides a repeatable benchmarking CLI (`evaluation/evaluate.py`) that measures detector accuracy across the project's vulnerable and fixed sample suite. It loads all 12 rule IDs from `backend/app/rules/`, runs `scanner.scan(...)` (falling back cleanly to running implemented detectors directly via tree-sitter until M1-3 merges), compares `(file, rule_id, line)` multisets against `evaluation/expected.yaml`, and prints an aligned per-type metrics table plus overall totals.
+
 ### Files Changed / Added
 
 1. **`evaluation/evaluate.py`** *(modified)*
@@ -221,6 +231,8 @@
 ## M2-6 & M2-7 (Issues #17 & #18): JavaScript Detectors, Rules, Samples, and Tests
 
 **Objective:** Implement all 4 JavaScript vulnerability detectors (`cross-site-scripting`, `code-injection`, `open-redirect`, `weak-cryptography`) with complete YAML rule explanations and examples, vulnerable and fixed sample files, `evaluation/expected.yaml` entries, detector tests, and documented false positives/limitations.
+
+**Description:** Implements Member 2's full JavaScript security detection suite using tree-sitter AST analysis and lightweight local variable tracing (working standalone without waiting on M1-4). Covers DOM XSS, `eval`/dynamic code execution, open redirects, and weak cryptographic primitives—paired with human-readable YAML remediation guides, 8 vulnerable/fixed JavaScript samples registered in `evaluation/expected.yaml`, 16 unit tests, and documented false positives/negatives.
 
 ### Files Changed / Added
 
@@ -261,3 +273,31 @@
 - `.venv/bin/ruff format --check .` — 68 files already formatted
 - `.venv/bin/pytest -q` — 105 passed (including 16 JavaScript detector & sample tests in `tests/detectors/test_javascript_detectors.py`)
 - `.venv/bin/python evaluation/evaluate.py --details` — 4/4 TP, 0 FP, 0 FN (**100.0% precision, 100.0% recall**) across all 8 JavaScript samples (`code-injection`, `cross-site-scripting`, `open-redirect`, `weak-cryptography`)
+
+---
+
+## M2-8 (Issue #19): Report Sections (06, 07, 08)
+
+**Objective:** Complete the three technical report sections owned by Member 2—Reporting Module (`06-reporting-module.md`), Testing Results (`07-testing-results.md`), and False Positives & Limitations (`08-limitations.md`)—using real evaluation results from `evaluation/evaluate.py`.
+
+**Description:** Documents the design, security controls, empirical evaluation results, and architectural limitations of the assistant for the CSC412 final technical report. Explains how HTML/JSON reports, scan comparison, and safe upload defenses work in practice, presents the measured precision/recall table from `evaluation/evaluate.py` (with clear placeholders to refresh once Member 1 and Member 3 merge their samples), and analyzes known false positives, false negatives, and inherent static-analysis boundaries.
+
+### Files Changed / Added
+
+1. **`docs/report/06-reporting-module.md`** *(modified)*
+   - Documented HTML (`Environment(autoescape=True)`) and JSON (`model_dump_json`) report formats, `Content-Disposition` filename sanitization, line-shift-resilient multiset scan comparison (`compare.py`), and defense-in-depth upload/XSS safety controls (`uploads.py`, `export.py`).
+
+2. **`docs/report/07-testing-results.md`** *(modified)*
+   - Documented the testing methodology (`pytest` + `evaluation/evaluate.py`), recorded the real per-rule evaluation table (4/4 TP, 0 FP, 0 FN, 100.0% precision/recall on all 4 JavaScript rules; pending rows clearly marked for M1 & M3), and summarized the clean post-fix results across all 4 fixed JavaScript samples.
+
+3. **`docs/report/08-limitations.md`** *(modified)*
+   - Completed the **Limits of the approach** section (single-file/intra-procedural scope, dynamic language features, lack of runtime/deployment context, comparison snippet-change trade-off, in-memory `ScanStore` retention, and upload DoS limits) alongside Member 2's JavaScript false positives and false negatives.
+
+4. **`README.md` & `borhany.md`** *(modified)*
+   - Updated the README status table for the report sections, added a `Description` field under `Objective` for every issue in `borhany.md`, and logged M2-8 traceability.
+
+### Verification
+- `.venv/bin/ruff check .` — All checks passed
+- `.venv/bin/ruff format --check .` — 68 files already formatted
+- `.venv/bin/pytest -q` — 105 passed
+- Evaluation numbers in `docs/report/07-testing-results.md` verified directly against `.venv/bin/python evaluation/evaluate.py`
