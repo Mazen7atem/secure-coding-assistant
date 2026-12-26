@@ -267,7 +267,8 @@ it. A **detector** is done when:
 | All 12 detectors | Not implemented |
 | Rule files | Name, CWE, OWASP and severity are filled in. The text is TODO |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
-| Safe uploads, report export, compare | Not implemented |
+| Safe uploads (`uploads.py`) | Implemented (size/count limits, allowed extensions, zip-slip & zip-bomb guards, temp cleanup) |
+| Report export, compare | Not implemented |
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Samples and evaluation | Not implemented |
 | Report and presentation | Outlines only |
