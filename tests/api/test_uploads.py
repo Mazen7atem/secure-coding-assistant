@@ -47,6 +47,16 @@ def test_read_snippet_rejects_oversized_code(monkeypatch):
     assert exc.value.status_code == 413
 
 
+def test_read_snippet_rejects_invalid_unicode():
+    # JSON can hold half of a character pair, which cannot be stored as UTF-8.
+    with pytest.raises(uploads.UploadError, match="valid UTF-8") as exc:
+        uploads.read_snippet("x = '\ud800'", Language.PYTHON, "a.py")
+    assert exc.value.status_code == 400
+
+    with pytest.raises(uploads.UploadError, match="Filename"):
+        uploads.read_snippet("x = 1", Language.PYTHON, "\ud800.py")
+
+
 # --- read_file ---
 
 
@@ -86,6 +96,12 @@ def test_read_file_rejects_binary_and_invalid_utf8():
 
     with pytest.raises(uploads.UploadError, match="UTF-8"):
         uploads.read_file("bad.py", io.BytesIO(b"\xff\xfe"), Language.PYTHON)
+
+
+def test_a_byte_order_mark_is_not_part_of_the_code():
+    # Some Windows editors write this invisible mark at the start of a file.
+    result = uploads.read_file("a.py", io.BytesIO(b"\xef\xbb\xbfx = 1"), Language.PYTHON)
+    assert result.text == "x = 1"
 
 
 def test_read_file_rejects_empty_filename():
@@ -200,5 +216,95 @@ def test_read_project_rejects_archive_with_no_supported_files_and_cleans_up(tmp_
     archive = make_zip({"notes.txt": b"hello", "data.json": b"{}"})
     with pytest.raises(uploads.UploadError, match="no supported source files") as exc:
         uploads.read_project(archive, temp_dir=tmp_path)
+    assert exc.value.status_code == 400
+    assert list(tmp_path.iterdir()) == []
+
+
+# --- Zip files made on macOS ---
+
+APPLE_DOUBLE = b"\x00\x05\x16\x07\x00\x02\x00\x00Mac OS X"
+
+
+def test_read_project_skips_hidden_macos_files(tmp_path):
+    archive = make_zip(
+        {
+            "shop/app.py": b"x = 1\n",
+            "__MACOSX/shop/._app.py": APPLE_DOUBLE,
+            "__MACOSX/._shop": APPLE_DOUBLE,
+        }
+    )
+    files = uploads.read_project(archive, temp_dir=tmp_path)
+    assert [file.path for file in files] == ["shop/app.py"]
+
+
+def test_read_project_skips_only_the_hidden_macos_files(tmp_path):
+    archive = make_zip({"__MACOSX/app.py": b"x = 1\n", "shop/._app.py": b"x = 2\n"})
+    files = uploads.read_project(archive, temp_dir=tmp_path)
+    assert [file.path for file in files] == ["__MACOSX/app.py", "shop/._app.py"]
+
+    with pytest.raises(uploads.UploadError, match="binary"):
+        uploads.read_project(make_zip({"shop/._app.py": APPLE_DOUBLE}), temp_dir=tmp_path)
+
+
+def test_read_project_with_only_macos_files_has_no_source_files(tmp_path):
+    archive = make_zip({"__MACOSX/._app.py": APPLE_DOUBLE})
+    with pytest.raises(uploads.UploadError, match="no supported source files"):
+        uploads.read_project(archive, temp_dir=tmp_path)
+
+
+def test_hidden_macos_files_still_get_every_security_check(tmp_path, monkeypatch):
+    with pytest.raises(uploads.UploadError, match="traversal"):
+        uploads.read_project(make_zip({"__MACOSX/../../._a.py": b"x"}), temp_dir=tmp_path)
+    with pytest.raises(uploads.UploadError, match="symbolic link"):
+        uploads.read_project(make_symlink_zip("__MACOSX/._a.py", "/etc/passwd"), temp_dir=tmp_path)
+
+    bomb = {"a.py": b"x = 1", "__MACOSX/._a.py": b"0" * 200_000}
+    with pytest.raises(uploads.UploadError, match="compression ratio"):
+        uploads.read_project(make_zip(bomb), temp_dir=tmp_path)
+    monkeypatch.setattr(uploads, "MAX_PROJECT_UNCOMPRESSED_BYTES", 1024)
+    with pytest.raises(uploads.UploadError, match="uncompressed size"):
+        uploads.read_project(make_zip(bomb), temp_dir=tmp_path)
+    monkeypatch.setattr(uploads, "MAX_ZIP_ENTRIES", 1)
+    with pytest.raises(uploads.UploadError, match="too many entries"):
+        uploads.read_project(make_zip(bomb), temp_dir=tmp_path)
+
+
+# --- Zip files that cannot be opened ---
+
+
+def change_zip(compression: int, change) -> io.BytesIO:
+    data = bytearray(make_zip({"a.py": b"x = 1\n" * 100}, compression=compression).getvalue())
+    change(data, data.index(b"PK\x03\x04"), data.index(b"PK\x01\x02"))
+    return io.BytesIO(bytes(data))
+
+
+def encrypt(data, local_header, central_header):
+    data[local_header + 6] |= 1
+    data[central_header + 8] |= 1
+
+
+def use_unknown_compression(data, local_header, central_header):
+    data[local_header + 8] = data[central_header + 10] = 99
+
+
+def damage_content(data, local_header, central_header):
+    start = data.index(b"a.py") + 4
+    data[start : start + 4] = b"\xff" * 4
+
+
+@pytest.mark.parametrize(
+    ("compression", "change", "message"),
+    [
+        (zipfile.ZIP_DEFLATED, encrypt, "password"),
+        (zipfile.ZIP_DEFLATED, use_unknown_compression, "damaged|compression"),
+        (zipfile.ZIP_DEFLATED, damage_content, "damaged"),
+        (zipfile.ZIP_STORED, damage_content, "damaged"),
+    ],
+)
+def test_read_project_refuses_zip_files_that_cannot_be_opened(
+    tmp_path, compression, change, message
+):
+    with pytest.raises(uploads.UploadError, match=message) as exc:
+        uploads.read_project(change_zip(compression, change), temp_dir=tmp_path)
     assert exc.value.status_code == 400
     assert list(tmp_path.iterdir()) == []
