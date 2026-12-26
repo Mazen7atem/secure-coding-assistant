@@ -1,8 +1,39 @@
-"""Checks the shape of the API. The mock assertions go away as the real work lands."""
+"""Checks the API routes: real M2-1 store/wiring paths and mock fallbacks for unfinished tasks."""
+
+from datetime import UTC, datetime
 
 import pytest
 
-from app.contracts.models import CompareResult, ScanResult
+from app.api import routes, uploads
+from app.api.store import ScanStore
+from app.contracts.models import (
+    CodeExample,
+    CompareResult,
+    InputFile,
+    Language,
+    Rule,
+    RuleSummary,
+    ScanResult,
+    Severity,
+)
+from app.engine import registry, scanner
+
+
+@pytest.fixture(autouse=True)
+def isolated_scan_store(monkeypatch):
+    monkeypatch.setattr(routes, "scan_store", ScanStore())
+
+
+def make_real_scan(scan_id: str, files_scanned: int = 1) -> ScanResult:
+    return ScanResult(
+        id=scan_id,
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
+        files_scanned=files_scanned,
+        findings=[],
+        counts_by_severity={severity: 0 for severity in Severity},
+        errors=[],
+        mock=False,
+    )
 
 
 def assert_mock_scan(response):
@@ -32,15 +63,69 @@ def test_languages(client):
     assert [item["id"] for item in response.json()] == ["python", "javascript", "c"]
 
 
-def test_rules(client):
+def test_rules_fallback_when_registry_not_ready(client):
     response = client.get("/api/rules")
     assert response.status_code == 200
     assert len(response.json()) >= 10
 
 
-def test_scan_snippet(client):
+def test_rules_uses_engine_registry(client, monkeypatch):
+    rule = Rule(
+        id="sql-injection",
+        name="SQL injection",
+        cwe="CWE-89",
+        owasp="A05:2025 Injection",
+        severity=Severity.CRITICAL,
+        explanation="Untrusted input is placed directly into SQL.",
+        danger="An attacker can alter the query.",
+        recommendation="Use parameterized queries.",
+        examples={
+            Language.PYTHON: CodeExample(
+                vulnerable='cursor.execute("SELECT * FROM t WHERE id=" + uid)',
+                fixed='cursor.execute("SELECT * FROM t WHERE id=?", (uid,))',
+            )
+        },
+    )
+    monkeypatch.setattr(registry, "load_rules", lambda: {rule.id: rule})
+
+    response = client.get("/api/rules")
+    assert response.status_code == 200
+    assert "X-Mock-Data" not in response.headers
+    summaries = [RuleSummary.model_validate(item) for item in response.json()]
+    assert summaries == [
+        RuleSummary(
+            id="sql-injection",
+            name="SQL injection",
+            cwe="CWE-89",
+            owasp="A05:2025 Injection",
+            severity=Severity.CRITICAL,
+            languages=[Language.PYTHON],
+        )
+    ]
+
+
+def test_scan_snippet_stores_and_reads_real_scan(client, monkeypatch):
+    received: list[list[InputFile]] = []
+
+    def fake_scan(files: list[InputFile]) -> ScanResult:
+        received.append(files)
+        return make_real_scan("real-snippet-1", files_scanned=len(files))
+
+    monkeypatch.setattr(scanner, "scan", fake_scan)
+
     body = {"code": "x = 1", "language": "python", "filename": "a.py"}
-    assert_mock_scan(client.post("/api/scan/snippet", json=body))
+    post_response = client.post("/api/scan/snippet", json=body)
+    assert post_response.status_code == 200
+    assert "X-Mock-Data" not in post_response.headers
+    posted = ScanResult.model_validate(post_response.json())
+    assert posted.id == "real-snippet-1"
+    assert not posted.mock
+    assert received == [[InputFile(path="a.py", language=Language.PYTHON, text="x = 1")]]
+
+    get_response = client.get("/api/scans/real-snippet-1")
+    assert get_response.status_code == 200
+    assert "X-Mock-Data" not in get_response.headers
+    assert ScanResult.model_validate(get_response.json()) == posted
 
 
 def test_scan_snippet_refuses_an_unknown_language(client):
@@ -48,18 +133,74 @@ def test_scan_snippet_refuses_an_unknown_language(client):
     assert client.post("/api/scan/snippet", json=body).status_code == 422
 
 
-def test_scan_file(client):
-    response = client.post(
+def test_scan_file_stores_and_reads_real_scan(client, monkeypatch):
+    def fake_read_file(filename, stream, language):
+        return InputFile(path=filename, language=language, text=stream.read().decode("utf-8"))
+
+    monkeypatch.setattr(uploads, "read_file", fake_read_file)
+    monkeypatch.setattr(scanner, "scan", lambda files: make_real_scan("real-file-1", len(files)))
+
+    post_response = client.post(
         "/api/scan/file", files={"file": ("a.py", b"x = 1")}, data={"language": "python"}
     )
-    assert_mock_scan(response)
+    assert post_response.status_code == 200
+    assert "X-Mock-Data" not in post_response.headers
+    posted = ScanResult.model_validate(post_response.json())
+    assert posted.id == "real-file-1"
+
+    get_response = client.get("/api/scans/real-file-1")
+    assert get_response.status_code == 200
+    assert ScanResult.model_validate(get_response.json()) == posted
 
 
-def test_scan_project(client):
+def test_scan_project_stores_and_reads_real_scan(client, monkeypatch):
+    monkeypatch.setattr(
+        uploads,
+        "read_project",
+        lambda stream: [
+            InputFile(path="app.py", language=Language.PYTHON, text="x = 1"),
+            InputFile(path="main.js", language=Language.JAVASCRIPT, text="const x = 1;"),
+        ],
+    )
+    monkeypatch.setattr(scanner, "scan", lambda files: make_real_scan("real-proj-1", len(files)))
+
+    post_response = client.post("/api/scan/project", files={"file": ("project.zip", b"zipbytes")})
+    assert post_response.status_code == 200
+    assert "X-Mock-Data" not in post_response.headers
+    posted = ScanResult.model_validate(post_response.json())
+    assert posted.id == "real-proj-1"
+    assert posted.files_scanned == 2
+
+    get_response = client.get("/api/scans/real-proj-1")
+    assert get_response.status_code == 200
+    assert ScanResult.model_validate(get_response.json()) == posted
+
+
+def test_oldest_scan_is_dropped_at_store_limit(client, monkeypatch):
+    monkeypatch.setattr(routes, "scan_store", ScanStore(max_scans=2))
+    ids = iter(["scan-1", "scan-2", "scan-3"])
+    monkeypatch.setattr(scanner, "scan", lambda files: make_real_scan(next(ids), len(files)))
+
+    for name in ("a.py", "b.py", "c.py"):
+        resp = client.post(
+            "/api/scan/snippet", json={"code": "x = 1", "language": "python", "filename": name}
+        )
+        assert resp.status_code == 200
+
+    assert client.get("/api/scans/scan-1").status_code == 404
+    assert client.get("/api/scans/scan-2").status_code == 200
+    assert client.get("/api/scans/scan-3").status_code == 200
+
+
+def test_scan_endpoints_fall_back_to_mock_while_stubs_unimplemented(client):
+    body = {"code": "x = 1", "language": "python", "filename": "a.py"}
+    assert_mock_scan(client.post("/api/scan/snippet", json=body))
+    assert_mock_scan(
+        client.post(
+            "/api/scan/file", files={"file": ("a.py", b"x = 1")}, data={"language": "python"}
+        )
+    )
     assert_mock_scan(client.post("/api/scan/project", files={"file": ("project.zip", b"")}))
-
-
-def test_get_scan(client):
     assert_mock_scan(client.get("/api/scans/mock-scan"))
 
 
