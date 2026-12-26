@@ -74,12 +74,10 @@ def list_rules(response: Response) -> list[RuleSummary]:
 
 @router.post("/scan/snippet")
 def scan_snippet(request: SnippetRequest, response: Response) -> ScanResult:
-    # TODO(M2-2): limit the size of the code.
-    input_file = InputFile(
-        path=request.filename,
-        language=request.language,
-        text=request.code,
-    )
+    try:
+        input_file = uploads.read_snippet(request.code, request.language, request.filename)
+    except uploads.UploadError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     return _run_and_store([input_file], response)
 
 
@@ -87,23 +85,19 @@ def scan_snippet(request: SnippetRequest, response: Response) -> ScanResult:
 def scan_file(
     file: UploadFile, language: Annotated[Language, Form()], response: Response
 ) -> ScanResult:
-    # TODO(M2-2): read the upload only through app.api.uploads and handle UploadError.
     try:
         input_file = uploads.read_file(file.filename or "", file.file, language)
-    except NotImplementedError:
-        response.headers.update(mock.MOCK_HEADERS)
-        return mock.mock_scan()
+    except uploads.UploadError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     return _run_and_store([input_file], response)
 
 
 @router.post("/scan/project")
 def scan_project(file: UploadFile, response: Response) -> ScanResult:
-    # TODO(M2-2): read the upload only through app.api.uploads and handle UploadError.
     try:
         input_files = uploads.read_project(file.file)
-    except NotImplementedError:
-        response.headers.update(mock.MOCK_HEADERS)
-        return mock.mock_scan()
+    except uploads.UploadError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
     return _run_and_store(input_files, response)
 
 

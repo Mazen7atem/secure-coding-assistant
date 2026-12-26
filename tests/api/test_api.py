@@ -1,5 +1,7 @@
-"""Checks the API routes: real M2-1 store/wiring paths and mock fallbacks for unfinished tasks."""
+"""Checks the API routes: real M2-1 store/wiring paths, M2-2 upload checks, and mock fallbacks."""
 
+import io
+import zipfile
 from datetime import UTC, datetime
 
 import pytest
@@ -192,6 +194,14 @@ def test_oldest_scan_is_dropped_at_store_limit(client, monkeypatch):
     assert client.get("/api/scans/scan-3").status_code == 200
 
 
+def _zip_bytes(entries: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        for name, data in entries.items():
+            zf.writestr(name, data)
+    return buf.getvalue()
+
+
 def test_scan_endpoints_fall_back_to_mock_while_stubs_unimplemented(client):
     body = {"code": "x = 1", "language": "python", "filename": "a.py"}
     assert_mock_scan(client.post("/api/scan/snippet", json=body))
@@ -200,8 +210,40 @@ def test_scan_endpoints_fall_back_to_mock_while_stubs_unimplemented(client):
             "/api/scan/file", files={"file": ("a.py", b"x = 1")}, data={"language": "python"}
         )
     )
-    assert_mock_scan(client.post("/api/scan/project", files={"file": ("project.zip", b"")}))
+    assert_mock_scan(
+        client.post(
+            "/api/scan/project",
+            files={"file": ("project.zip", _zip_bytes({"a.py": b"x = 1"}))},
+        )
+    )
     assert_mock_scan(client.get("/api/scans/mock-scan"))
+
+
+def test_bad_uploads_return_clear_http_errors(client, monkeypatch):
+    bad_ext = client.post(
+        "/api/scan/file", files={"file": ("notes.txt", b"hi")}, data={"language": "python"}
+    )
+    assert bad_ext.status_code == 400
+    assert "Unsupported file extension" in bad_ext.json()["detail"]
+
+    bad_zip = client.post("/api/scan/project", files={"file": ("project.zip", b"not-a-zip")})
+    assert bad_zip.status_code == 400
+    assert "not a valid .zip" in bad_zip.json()["detail"]
+
+    zip_slip = client.post(
+        "/api/scan/project",
+        files={"file": ("evil.zip", _zip_bytes({"../escape.py": b"x = 1"}))},
+    )
+    assert zip_slip.status_code == 400
+    assert "traversal" in zip_slip.json()["detail"]
+
+    monkeypatch.setattr(uploads, "MAX_SNIPPET_BYTES", 8)
+    big_snippet = client.post(
+        "/api/scan/snippet",
+        json={"code": "x = 123456789", "language": "python", "filename": "a.py"},
+    )
+    assert big_snippet.status_code == 413
+    assert "maximum size" in big_snippet.json()["detail"]
 
 
 @pytest.mark.parametrize(

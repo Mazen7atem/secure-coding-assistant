@@ -7,8 +7,8 @@
 
 | Task ID | Issue | Summary | Status |
 |---|---|---|---|
-| **M2-1** | #12 | Scan endpoints and in-memory `ScanStore` | Implemented (awaits M1-2, M1-3, M2-2 for live end-to-end engine calls) |
-| **M2-2** | #13 | Safe file and `.zip` uploads | Pending |
+| **M2-1** | #12 | Scan endpoints and in-memory `ScanStore` | Implemented (awaits M1-2, M1-3 for live engine calls) |
+| **M2-2** | #13 | Safe file and `.zip` uploads | Done |
 | **M2-3** | #14 | HTML & JSON report export | Pending |
 | **M2-4** | #15 | Compare two scans (`fixed` / `remaining` / `new`) | Pending |
 | **M2-5** | #16 | Evaluation script (`evaluation/evaluate.py`) | Pending |
@@ -61,3 +61,43 @@
 - `.venv/bin/ruff check .` — All checks passed
 - `.venv/bin/ruff format --check .` — 62 files already formatted
 - `.venv/bin/pytest -v` — 47 passed (including 7 `ScanStore` unit tests and 18 API route tests)
+
+---
+
+## M2-2 (Issue #13): Safe Uploads
+
+**Objective:** Implement safe handling for snippets, single file uploads, and `.zip` project archives with size and file-count limits, zip-slip and zip-bomb protection, allowed extension checks, and guaranteed cleanup of temporary files—without ever executing uploaded code.
+
+### Files Changed / Added
+
+1. **`backend/app/api/uploads.py`** *(modified)*
+   - **Limits & Extension Maps:** Defined explicit constants (`MAX_SNIPPET_BYTES`, `MAX_FILE_BYTES`, `MAX_ZIP_BYTES`, `MAX_PROJECT_UNCOMPRESSED_BYTES`, `MAX_PROJECT_FILES`, `MAX_ZIP_ENTRIES`, `MAX_COMPRESSION_RATIO`, `MIN_RATIO_CHECK_BYTES`) and derived `EXTENSIONS_BY_LANGUAGE` and `LANGUAGE_BY_EXTENSION` directly from shared `LANGUAGES` in `app.contracts.models`.
+   - **`UploadError(ValueError)`**: Carries a safe user-facing message and semantic HTTP `status_code` (`400` for invalid/malicious uploads, `413` for size/count/zip-bomb limit violations).
+   - **`_read_limited(stream, max_bytes, error_message)`**: Streams binary input in 64 KB chunks and aborts immediately with `413` if `max_bytes` is exceeded, preventing memory exhaustion.
+   - **`_decode_text(data, label)`**: Rejects binary NUL bytes and invalid UTF-8 sequences with a clear `400` error.
+   - **`_sanitize_single_filename(filename)`**: Strips directory components and rejects empty, NUL, `.`, or `..` filenames.
+   - **`_validate_zip_member(info, staging_root)`**: Blocks **zip-slip** attacks by rejecting empty/NUL paths, Unix symlinks (`stat.S_ISLNK`), absolute paths (`/`, `\`), Windows drive letters (`C:`), `..` segments, and any resolved path escaping `staging_root`.
+   - **`_check_compression_ratio(uncompressed, compressed, name)`**: Blocks **zip-bomb** entries whose compression ratio exceeds `MAX_COMPRESSION_RATIO` above `MIN_RATIO_CHECK_BYTES`.
+   - **`read_snippet(code, language, filename)`**: Enforces `MAX_SNIPPET_BYTES` and filename validation for `POST /api/scan/snippet`.
+   - **`read_file(filename, stream, language)`**: Validates that the file extension is allowed for the chosen language, enforces `MAX_FILE_BYTES`, decodes UTF-8 text, and returns an `InputFile`.
+   - **`read_project(stream, *, temp_dir=None)`**: Stages the uploaded `.zip` inside a `tempfile.TemporaryDirectory` (always deleted on both success and failure), enforces compressed size, total zip entry count, zip-slip/symlink checks, declared and actual streamed uncompressed size caps, compression ratio checks, supported source file count limit, and UTF-8 decoding. Skips non-source files (e.g., `README.md`) and rejects archives with zero supported source files.
+
+2. **`backend/app/api/routes.py`** *(modified)*
+   - Connected `POST /api/scan/snippet` to `uploads.read_snippet(...)`, `POST /api/scan/file` to `uploads.read_file(...)`, and `POST /api/scan/project` to `uploads.read_project(...)`.
+   - Converted `uploads.UploadError` into FastAPI `HTTPException(status_code=exc.status_code, detail=str(exc))` and removed the old `NotImplementedError` fallback for `uploads`.
+
+3. **`tests/api/test_uploads.py`** *(created)*
+   - Unit tests for every valid and invalid upload case: valid snippet/file/project, oversized snippet (`413`), disallowed/mismatched file extensions (`400`), oversized file (`413`), binary/non-UTF-8 files (`400`), empty filename (`400`), invalid `.zip` (`400`), oversized `.zip` (`413`), zip-slip paths (`../`, nested `..`, `/etc/passwd.py`, `\\windows\\evil.py`, `C:/evil.py`), symlinks inside `.zip`, zip bombs (both uncompressed size limit and compression ratio guard), too many source files (`413`), too many total zip entries (`413`), and archives containing no supported source files (`400`).
+   - Every `.zip` test passes `temp_dir=tmp_path` and asserts `list(tmp_path.iterdir()) == []`, proving no temporary files are left behind on success or error.
+
+4. **`tests/api/test_api.py`** *(modified)*
+   - Updated the mock-fallback test to submit a valid `.zip` archive.
+   - Added `test_bad_uploads_return_clear_http_errors` verifying HTTP `400` and `413` responses with clear `detail` messages for bad extensions, invalid `.zip`, zip-slip, and oversized snippets.
+
+5. **`docs/api.md` & `README.md`** *(modified)*
+   - Documented HTTP `400` and `413` upload error responses in `docs/api.md` and updated the `Safe uploads` status in `README.md`.
+
+### Verification
+- `.venv/bin/ruff check .` — All checks passed
+- `.venv/bin/ruff format --check .` — 63 files already formatted
+- `.venv/bin/pytest -v` — 73 passed (including 25 safe-upload unit tests in `tests/api/test_uploads.py` and HTTP upload error tests in `tests/api/test_api.py`)
