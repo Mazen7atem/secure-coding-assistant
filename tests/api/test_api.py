@@ -11,6 +11,8 @@ from app.api.store import ScanStore
 from app.contracts.models import (
     CodeExample,
     CompareResult,
+    Confidence,
+    Finding,
     InputFile,
     Language,
     Rule,
@@ -295,4 +297,85 @@ def test_report_downloads_real_stored_scan_in_both_formats(client, monkeypatch):
 def test_compare(client):
     response = client.get("/api/scans/mock-scan/compare/mock-scan")
     assert response.status_code == 200
-    assert CompareResult.model_validate(response.json()).mock
+    assert response.headers["X-Mock-Data"] == "true"
+    compared = CompareResult.model_validate(response.json())
+    assert compared.mock
+    assert compared.fixed == []
+    assert compared.new == []
+    assert len(compared.remaining) == 4
+
+
+def test_compare_real_stored_scans_handles_shifted_lines(client, monkeypatch):
+    def finding(fid: str, rule_id: str, line: int, snippet: str) -> Finding:
+        return Finding(
+            id=fid,
+            rule_id=rule_id,
+            name=rule_id,
+            cwe="CWE-79",
+            owasp="A05:2025 Injection",
+            severity=Severity.HIGH,
+            file="app.js",
+            line=line,
+            column=1,
+            end_line=line,
+            snippet=snippet,
+            confidence=Confidence.HIGH,
+            explanation="Explanation",
+            danger="Danger",
+            recommendation="Recommendation",
+            vulnerable_example="bad()",
+            fixed_example="good()",
+        )
+
+    before_scan = make_real_scan("real-before").model_copy(
+        update={
+            "findings": [
+                finding("b-1", "cross-site-scripting", 5, "el.innerHTML = input;"),
+                finding("b-2", "code-injection", 12, "eval(cmd);"),
+            ],
+            "counts_by_severity": {
+                Severity.CRITICAL: 0,
+                Severity.HIGH: 2,
+                Severity.MEDIUM: 0,
+                Severity.LOW: 0,
+            },
+        }
+    )
+    after_scan = make_real_scan("real-after").model_copy(
+        update={
+            "findings": [
+                finding("a-1", "code-injection", 25, "eval(cmd);"),
+                finding("a-2", "open-redirect", 30, "location = nextUrl;"),
+            ],
+            "counts_by_severity": {
+                Severity.CRITICAL: 0,
+                Severity.HIGH: 2,
+                Severity.MEDIUM: 0,
+                Severity.LOW: 0,
+            },
+        }
+    )
+    scans = iter([before_scan, after_scan])
+    monkeypatch.setattr(scanner, "scan", lambda files: next(scans))
+
+    assert (
+        client.post(
+            "/api/scan/snippet", json={"code": "v1", "language": "javascript", "filename": "app.js"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/scan/snippet", json={"code": "v2", "language": "javascript", "filename": "app.js"}
+        ).status_code
+        == 200
+    )
+
+    response = client.get("/api/scans/real-before/compare/real-after")
+    assert response.status_code == 200
+    assert "X-Mock-Data" not in response.headers
+    compared = CompareResult.model_validate(response.json())
+    assert not compared.mock
+    assert [f.id for f in compared.fixed] == ["b-1"]
+    assert [(f.id, f.line) for f in compared.remaining] == [("a-1", 25)]
+    assert [f.id for f in compared.new] == ["a-2"]
