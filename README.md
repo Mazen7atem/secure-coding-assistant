@@ -140,7 +140,7 @@ Tick the box in the pull request that finishes the task.
   *Done when:* all four meet the definition of done.
 - [x] **M1-6** Python samples and tests (Phase 2, [issue #10](https://github.com/Mazen7atem/secure-coding-assistant/issues/10))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
-- [ ] **M1-7** Report: architecture, detection techniques (Phase 4, [issue #11](https://github.com/Mazen7atem/secure-coding-assistant/issues/11))
+- [x] **M1-7** Report: architecture, detection techniques (Phase 4, [issue #11](https://github.com/Mazen7atem/secure-coding-assistant/issues/11))
   *Done when:* both sections are complete.
 
 ### Member 2 (Borhany): API, reporting, evaluation and JavaScript detectors
@@ -274,7 +274,7 @@ everything together before delivery. A **detector** is done when:
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
 | Samples | 8 Python (M1-6) and 8 JavaScript (M2-7) samples, half vulnerable and half fixed; C/common pending |
-| Report and presentation | Sections 06, 07, 08 written (M2-8; section 07/08 pending M1 & M3 final numbers); remaining sections and slides are outlines |
+| Report and presentation | Sections 03 and 04 (M1-7) and 06, 07 and 08 (M2-8) written. The C and credentials results in 04, 07 and 08 are pending (M3-7, M3-8). The other sections and the slides are outlines |
 
 A detector that is not finished is listed in the `errors` of each scan. Only the example scan
 `mock-scan` is mock data: its responses have the header `X-Mock-Data: true` and contain `"mock": true`,
