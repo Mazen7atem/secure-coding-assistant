@@ -99,8 +99,43 @@ with an error on deeply nested code.
 
 The scanner finds the class by itself. You do not have to register it anywhere.
 
-This rule needs no data flow, so `trace` stays empty. For a rule that follows untrusted data, use
-`engine/taint.py` when M1-4 is ready, and fill `trace` from source to sink.
+This rule needs no data flow, so `trace` stays empty.
+
+### Following untrusted data
+
+For a rule that follows data, describe the sources, sinks and sanitizers, and let `engine/taint.py` find the
+paths. It works for Python, JavaScript and C. This example is for C:
+
+```python
+from app.engine.taint import TaintSpec, find_flows
+
+SPEC = TaintSpec(
+    sources=frozenset({"argv", "getenv()"}),  # brackets: the result of a function
+    sinks={"system": (0,), "popen": (0,)},  # which arguments are dangerous, counted from 0
+    sanitizers=frozenset({"escape_shell"}),
+    filled_arguments={"fgets": (0,), "gets": (0,)},  # functions that write input into an argument
+)
+
+
+def detect(self, source_file):
+    return [
+        make_finding(
+            rule_id=self.rule_id,
+            source_file=source_file,
+            node=flow.sink,
+            confidence=flow.confidence,
+            trace=flow.trace,
+        )
+        for flow in find_flows(source_file, SPEC)
+    ]
+```
+
+- `"*.execute"` means a method called `execute` on any object.
+- In JavaScript, `"*.innerHTML": ANY_ARGUMENT` finds an assignment to that property.
+- A check such as `if (!ALLOWED.includes(name)) return;` makes `name` clean after it.
+- Only calls and property assignments can be sinks. An array index (`list[number]`) cannot, and a size check
+  such as `if (number < 10)` is not understood.
+- The other fields are explained in `TaintSpec`.
 
 ## 4. Add two samples
 
