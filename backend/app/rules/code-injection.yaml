@@ -1,13 +1,23 @@
-# Owner: Member 2. TODO(M2-6): replace every TODO text.
+# Owner: Member 2.
 id: code-injection
 name: Code injection (eval)
 cwe: CWE-95
 owasp: "A05:2025 Injection"
 severity: critical
-explanation: TODO(M2-6)
-danger: TODO(M2-6)
-recommendation: TODO(M2-6)
+explanation: >-
+  Dynamic data is passed to a JavaScript code evaluation sink such as eval(), the Function
+  constructor, or setTimeout/setInterval with a string argument.
+danger: >-
+  An attacker who controls the input can execute arbitrary JavaScript in the application context,
+  leading to full server compromise in Node.js or account takeover in the browser.
+recommendation: >-
+  Avoid eval(), new Function(), and string arguments to timers. Use JSON.parse() for data, lookup
+  tables for fixed operations, or pass function callbacks to setTimeout/setInterval.
 examples:
   javascript:
-    vulnerable: TODO(M2-6)
-    fixed: TODO(M2-6)
+    vulnerable: |
+      const expression = req.query.formula;
+      const total = eval(expression);
+    fixed: |
+      const RATES = { standard: 0.9, student: 0.8 };
+      const total = Number(req.query.price) * (RATES[req.query.plan] ?? 1.0);

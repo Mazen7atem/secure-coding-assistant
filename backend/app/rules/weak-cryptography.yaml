@@ -1,13 +1,21 @@
-# Owner: Member 2. TODO(M2-6): replace every TODO text.
+# Owner: Member 2.
 id: weak-cryptography
 name: Weak cryptography
 cwe: CWE-327
 owasp: "A04:2025 Cryptographic Failures"
 severity: medium
-explanation: TODO(M2-6)
-danger: TODO(M2-6)
-recommendation: TODO(M2-6)
+explanation: >-
+  The code uses a broken or deprecated cryptographic primitive such as MD5, SHA-1, DES, RC4, ECB
+  cipher mode, or the deprecated crypto.createCipher API.
+danger: >-
+  Weak hash algorithms are vulnerable to fast brute-force cracking and collision attacks, and
+  broken ciphers or ECB mode allow attackers to recover plaintext or forge data.
+recommendation: >-
+  Use scrypt, Argon2, or PBKDF2 with a unique random salt for passwords; use SHA-256 or SHA-3 for
+  general hashing; and use authenticated encryption such as AES-256-GCM via crypto.createCipheriv.
 examples:
   javascript:
-    vulnerable: TODO(M2-6)
-    fixed: TODO(M2-6)
+    vulnerable: |
+      const hash = crypto.createHash("md5").update(password).digest("hex");
+    fixed: |
+      const hash = crypto.scryptSync(password, salt, 64).toString("hex");

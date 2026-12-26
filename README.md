@@ -265,15 +265,15 @@ it. A **detector** is done when:
 | Compare endpoint (`GET /api/scans/{before}/compare/{after}`) | Implemented (matches findings across shifted line numbers) |
 | Web page | **Mock**: one button shows the example scan as raw JSON |
 | Parser, registry, scanner, taint tracking | Not implemented |
-| All 12 detectors | Not implemented |
-| Rule files | Name, CWE, OWASP and severity are filled in. The text is TODO |
+| All 12 detectors | 4 JavaScript detectors implemented (M2-6); Python and C/common detectors not implemented |
+| Rule files | 4 JavaScript rules complete (M2-6); Python and C/common rule text is TODO |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
 | Safe uploads (`uploads.py`) | Implemented (size/count limits, allowed extensions, zip-slip & zip-bomb guards, temp cleanup) |
 | Report export (`export.py`) | Implemented (JSON and autoescaped HTML) |
 | Compare scans (`compare.py`) | Implemented (line-shift-resilient multiset matching) |
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
-| Samples | Not implemented |
+| Samples | 8 JavaScript samples (4 vulnerable, 4 fixed) implemented (M2-7); Python and C/common pending |
 | Report and presentation | Outlines only |
 
 Mock API responses have the header `X-Mock-Data: true`. Mock scans and comparisons also contain

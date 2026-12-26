@@ -1,13 +1,33 @@
-# The findings that evaluate.py should expect. Owner: Member 2, TODO(M2-5).
+# The findings that evaluate.py should expect. Owner: Member 2.
 #
 # Each member adds an entry when they add a sample. A fixed sample has no findings.
-# Paths are relative to samples/. Format:
-#
-#   - file: vulnerable/python/example_rule.py
-#     findings:
-#       - rule_id: example-rule
-#         line: 7
-#   - file: fixed/python/example_rule.py
-#     findings: []
+# Paths are relative to samples/.
 
-samples: []
+samples:
+  - file: vulnerable/javascript/cross_site_scripting.js
+    findings:
+      - rule_id: cross-site-scripting
+        line: 4
+  - file: fixed/javascript/cross_site_scripting.js
+    findings: []
+
+  - file: vulnerable/javascript/code_injection.js
+    findings:
+      - rule_id: code-injection
+        line: 3
+  - file: fixed/javascript/code_injection.js
+    findings: []
+
+  - file: vulnerable/javascript/open_redirect.js
+    findings:
+      - rule_id: open-redirect
+        line: 3
+  - file: fixed/javascript/open_redirect.js
+    findings: []
+
+  - file: vulnerable/javascript/weak_cryptography.js
+    findings:
+      - rule_id: weak-cryptography
+        line: 4
+  - file: fixed/javascript/weak_cryptography.js
+    findings: []
