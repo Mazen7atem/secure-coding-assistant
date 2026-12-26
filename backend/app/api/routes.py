@@ -1,8 +1,4 @@
-"""All API routes. Owner: Member 2. The API is documented in docs/api.md.
-
-Every route except /api/languages returns mock data for now. The mock routes ignore
-their input: they do not read, store or scan it.
-"""
+"""All API routes. Owner: Member 2. The API is documented in docs/api.md."""
 
 from enum import StrEnum
 from typing import Annotated
@@ -10,17 +6,21 @@ from typing import Annotated
 from fastapi import APIRouter, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel
 
-from app.api import mock
+from app.api import mock, uploads
+from app.api.store import ScanStore
 from app.contracts.models import (
     LANGUAGES,
     CompareResult,
+    InputFile,
     Language,
     LanguageInfo,
     RuleSummary,
     ScanResult,
 )
+from app.engine import registry, scanner
 
 router = APIRouter(prefix="/api")
+scan_store = ScanStore()
 
 
 class SnippetRequest(BaseModel):
@@ -41,6 +41,16 @@ def _find_mock_scan(scan_id: str) -> ScanResult:
     return scan
 
 
+def _run_and_store(files: list[InputFile], response: Response) -> ScanResult:
+    try:
+        result = scanner.scan(files)
+    except NotImplementedError:
+        response.headers.update(mock.MOCK_HEADERS)
+        return mock.mock_scan()
+    scan_store.add(result)
+    return result
+
+
 @router.get("/languages")
 def list_languages() -> list[LanguageInfo]:
     return list(LANGUAGES)
@@ -48,42 +58,64 @@ def list_languages() -> list[LanguageInfo]:
 
 @router.get("/rules")
 def list_rules(response: Response) -> list[RuleSummary]:
-    # TODO(M2-1): build the list from the rules that the engine loads (needs M1-2).
-    response.headers.update(mock.MOCK_HEADERS)
-    return mock.mock_rules()
+    try:
+        rules = registry.load_rules()
+    except NotImplementedError:
+        response.headers.update(mock.MOCK_HEADERS)
+        return mock.mock_rules()
+    return [
+        RuleSummary(
+            languages=list(rule.examples),
+            **rule.model_dump(include={"id", "name", "cwe", "owasp", "severity"}),
+        )
+        for rule in rules.values()
+    ]
 
 
 @router.post("/scan/snippet")
 def scan_snippet(request: SnippetRequest, response: Response) -> ScanResult:
-    # TODO(M2-1): scan the code and store the result (needs M1-3).
     # TODO(M2-2): limit the size of the code.
-    response.headers.update(mock.MOCK_HEADERS)
-    return mock.mock_scan()
+    input_file = InputFile(
+        path=request.filename,
+        language=request.language,
+        text=request.code,
+    )
+    return _run_and_store([input_file], response)
 
 
 @router.post("/scan/file")
 def scan_file(
     file: UploadFile, language: Annotated[Language, Form()], response: Response
 ) -> ScanResult:
-    # TODO(M2-1): scan the file and store the result (needs M1-3).
-    # TODO(M2-2): read the upload only through app.api.uploads.
-    response.headers.update(mock.MOCK_HEADERS)
-    return mock.mock_scan()
+    # TODO(M2-2): read the upload only through app.api.uploads and handle UploadError.
+    try:
+        input_file = uploads.read_file(file.filename or "", file.file, language)
+    except NotImplementedError:
+        response.headers.update(mock.MOCK_HEADERS)
+        return mock.mock_scan()
+    return _run_and_store([input_file], response)
 
 
 @router.post("/scan/project")
 def scan_project(file: UploadFile, response: Response) -> ScanResult:
-    # TODO(M2-1): scan the project and store the result (needs M1-3).
-    # TODO(M2-2): read the upload only through app.api.uploads.
-    response.headers.update(mock.MOCK_HEADERS)
-    return mock.mock_scan()
+    # TODO(M2-2): read the upload only through app.api.uploads and handle UploadError.
+    try:
+        input_files = uploads.read_project(file.file)
+    except NotImplementedError:
+        response.headers.update(mock.MOCK_HEADERS)
+        return mock.mock_scan()
+    return _run_and_store(input_files, response)
 
 
 @router.get("/scans/{scan_id}")
 def get_scan(scan_id: str, response: Response) -> ScanResult:
-    # TODO(M2-1): read the scan from the store.
-    response.headers.update(mock.MOCK_HEADERS)
-    return _find_mock_scan(scan_id)
+    scan = scan_store.get(scan_id)
+    if scan is not None:
+        return scan
+    if scan_id == mock.mock_scan().id:
+        response.headers.update(mock.MOCK_HEADERS)
+        return mock.mock_scan()
+    raise HTTPException(status_code=404, detail="Scan not found")
 
 
 @router.get("/scans/{scan_id}/report")
