@@ -36,7 +36,9 @@ from its extension, as listed by `/api/languages`.
 - `line`, `column` and `end_line` start at 1. `column` counts characters.
 - `trace` goes from source to sink. It is empty when the problem is not about data flow.
 - `owasp` can be `null`.
-- `errors` lists problems that did not stop the scan. Each has a `message`, and a `file` or `null`.
+- `findings` is sorted by severity, then file, then line. `counts_by_severity` always has all four levels.
+- `errors` lists problems that did not stop the scan. Each has a `message`, and a `file` or `null`. Examples
+  are a syntax error in one file, a detector that failed, or a detector that is not finished yet.
 - In a comparison, `fixed` holds findings from the earlier scan, and `remaining` and `new` hold findings
   from the later scan.
 
@@ -48,9 +50,14 @@ from its extension, as listed by `/api/languages`.
 | 404 | There is no scan with this id |
 | 413 | The upload or snippet exceeds size, file-count, entry-count, or zip-bomb limits |
 | 422 | The request is not valid, such as an unknown language |
+| 500 | One of our own rule files is broken. The message names the file |
+
+Each of these answers has a `detail` with the reason.
 
 ## Mock data
 
-Every endpoint except `/api/languages` returns mock data for now and ignores its input. Mock responses
-have the header `X-Mock-Data: true`, and mock scans and comparisons contain `"mock": true`. The only scan
-id that exists is `mock-scan`.
+All endpoints return real data. For work on the web page, there is one example scan with the id `mock-scan`.
+It works with `GET /api/scans/mock-scan`, with its `/report`, and in a comparison. These responses have the
+header `X-Mock-Data: true`, and the scan and the comparison contain `"mock": true`.
+
+Real scans are kept in memory. The newest 100 are available until the server stops.

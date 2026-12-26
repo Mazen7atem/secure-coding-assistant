@@ -1,4 +1,4 @@
-"""Checks the API routes: real M2-1 store/wiring paths, M2-2 upload checks, and mock fallbacks."""
+"""Checks the API routes: real scans, the scan store, upload checks, and the example scan."""
 
 import io
 import zipfile
@@ -8,6 +8,7 @@ import pytest
 
 from app.api import routes, uploads
 from app.api.store import ScanStore
+from app.contracts.detector import Detector
 from app.contracts.models import (
     CodeExample,
     CompareResult,
@@ -67,10 +68,28 @@ def test_languages(client):
     assert [item["id"] for item in response.json()] == ["python", "javascript", "c"]
 
 
-def test_rules_fallback_when_registry_not_ready(client):
+def test_rules_come_from_the_rule_files(client):
     response = client.get("/api/rules")
     assert response.status_code == 200
+    assert "X-Mock-Data" not in response.headers
+    assert [item["id"] for item in response.json()] == list(registry.load_rules())
     assert len(response.json()) >= 10
+
+
+@pytest.mark.parametrize("module", [registry, scanner])
+def test_a_broken_rule_file_is_named_in_the_error(client, monkeypatch, module):
+    def broken_rules():
+        raise registry.RuleError("The rule file sql-injection.yaml is not valid")
+
+    monkeypatch.setattr(module, "load_rules", broken_rules)
+    if module is registry:
+        response = client.get("/api/rules")
+    else:
+        body = {"code": "x = 1", "language": "python", "filename": "a.py"}
+        response = client.post("/api/scan/snippet", json=body)
+
+    assert response.status_code == 500
+    assert "sql-injection.yaml" in response.json()["detail"]
 
 
 def test_rules_uses_engine_registry(client, monkeypatch):
@@ -204,20 +223,56 @@ def _zip_bytes(entries: dict[str, bytes]) -> bytes:
     return buf.getvalue()
 
 
-def test_scan_endpoints_fall_back_to_mock_while_stubs_unimplemented(client):
-    body = {"code": "x = 1", "language": "python", "filename": "a.py"}
-    assert_mock_scan(client.post("/api/scan/snippet", json=body))
-    assert_mock_scan(
+def test_scan_endpoints_run_the_real_scanner(client):
+    code = "function f(req) {\n  eval(req.query.x);\n}\n"
+    responses = [
         client.post(
-            "/api/scan/file", files={"file": ("a.py", b"x = 1")}, data={"language": "python"}
-        )
-    )
-    assert_mock_scan(
+            "/api/scan/snippet", json={"code": code, "language": "javascript", "filename": "a.js"}
+        ),
+        client.post(
+            "/api/scan/file", files={"file": ("a.js", code)}, data={"language": "javascript"}
+        ),
         client.post(
             "/api/scan/project",
-            files={"file": ("project.zip", _zip_bytes({"a.py": b"x = 1"}))},
-        )
-    )
+            files={"file": ("project.zip", _zip_bytes({"a.js": code.encode()}))},
+        ),
+    ]
+
+    for response in responses:
+        assert response.status_code == 200
+        assert "X-Mock-Data" not in response.headers
+        scan = ScanResult.model_validate(response.json())
+        assert not scan.mock
+        assert scan.files_scanned == 1
+        assert [(f.rule_id, f.file, f.line) for f in scan.findings] == [
+            ("code-injection", "a.js", 2)
+        ]
+        assert client.get(f"/api/scans/{scan.id}").json() == response.json()
+
+    assert len({response.json()["id"] for response in responses}) == 3
+
+
+def test_an_unfinished_detector_does_not_bring_back_mock_data(client, monkeypatch):
+    class UnfinishedDetector(Detector):
+        rule_id = "buffer-overflow"
+        languages = frozenset({Language.C})
+
+        def detect(self, source_file):
+            raise NotImplementedError
+
+    monkeypatch.setattr(scanner, "get_detectors", lambda language: [UnfinishedDetector()])
+    body = {"code": "int x;", "language": "c", "filename": "a.c"}
+    response = client.post("/api/scan/snippet", json=body)
+
+    assert response.status_code == 200
+    assert "X-Mock-Data" not in response.headers
+    scan = ScanResult.model_validate(response.json())
+    assert not scan.mock
+    assert scan.findings == []
+    assert ["buffer-overflow" in error.message for error in scan.errors] == [True]
+
+
+def test_the_example_scan_keeps_its_id(client):
     assert_mock_scan(client.get("/api/scans/mock-scan"))
 
 

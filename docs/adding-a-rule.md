@@ -59,27 +59,20 @@ For the other languages, use `tree_sitter_javascript` or `tree_sitter_c`.
 ```python
 """Debug mode enabled (CWE-489)."""
 
-from collections.abc import Iterator
-
 from tree_sitter import Node
 
 from app.contracts.detector import Detector, SourceFile
 from app.contracts.models import Confidence, Language, RawFinding
-
-
-def walk(node: Node) -> Iterator[Node]:
-    yield node
-    for child in node.children:
-        yield from walk(child)
+from app.engine.nodes import make_finding, node_text, walk
 
 
 def turns_on_debug(call: Node) -> bool:
     function = call.child_by_field_name("function")
     arguments = call.child_by_field_name("arguments")
     return (
-        function.text.endswith(b".run")
+        node_text(function).endswith(".run")
         and arguments.type == "argument_list"
-        and any(argument.text == b"debug=True" for argument in arguments.named_children)
+        and any(node_text(argument) == "debug=True" for argument in arguments.named_children)
     )
 
 
@@ -88,29 +81,23 @@ class DebugModeEnabledDetector(Detector):
     languages = frozenset({Language.PYTHON})
 
     def detect(self, source_file: SourceFile) -> list[RawFinding]:
-        lines = source_file.text.split("\n")
-        findings = []
-        for node in walk(source_file.tree.root_node):
-            if node.type != "call" or not turns_on_debug(node):
-                continue
-            row, byte_column = node.start_point
-            column = len(lines[row].encode()[:byte_column].decode())
-            findings.append(
-                RawFinding(
-                    rule_id=self.rule_id,
-                    file=source_file.path,
-                    line=row + 1,
-                    column=column + 1,
-                    end_line=node.end_point.row + 1,
-                    snippet=lines[row],
-                    confidence=Confidence.HIGH,
-                )
+        return [
+            make_finding(
+                rule_id=self.rule_id,
+                source_file=source_file,
+                node=node,
+                confidence=Confidence.HIGH,
             )
-        return findings
+            for node in walk(source_file.tree.root_node)
+            if node.type == "call" and turns_on_debug(node)
+        ]
 ```
 
 tree-sitter counts lines and columns from 0, and columns in bytes. Our models count from 1, and columns in
-characters. The code above converts both.
+characters. `make_finding` converts both. Use `walk` to visit the nodes: a recursive function would stop
+with an error on deeply nested code.
+
+The scanner finds the class by itself. You do not have to register it anywhere.
 
 This rule needs no data flow, so `trace` stays empty. For a rule that follows untrusted data, use
 `engine/taint.py` when M1-4 is ready, and fill `trace` from source to sink.
@@ -172,7 +159,8 @@ def test_fixed_sample_is_clean(make_source):
     assert scan_sample(make_source, "fixed") == []
 ```
 
-A completely new rule also needs an entry in `fixtures/sample_rules.json` while `/api/rules` is mock.
+A completely new rule also needs an entry in `fixtures/sample_rules.json`. A test compares that file with
+the rule files.
 
 ## 6. Finish
 

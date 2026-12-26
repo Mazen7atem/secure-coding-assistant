@@ -5,7 +5,8 @@ how to fix them. It supports Python, JavaScript and C.
 
 This is our project for CSC412, Software Security.
 
-> **Status: scaffold only.** The server and the page run, but every scan returns mock data.
+> **Status: in progress.** Scans are real, but not all detectors are finished, and the web page is still a
+> placeholder.
 > See [Project status](#12-project-status).
 
 ## 1. What we are building
@@ -127,11 +128,11 @@ Tick the box in the pull request that finishes the task.
 
 ### Member 1 (Mazen): analysis engine and Python detectors
 
-- [ ] **M1-1** Parser wrapper (Phase 1, [issue #5](https://github.com/Mazen7atem/secure-coding-assistant/issues/5))
+- [x] **M1-1** Parser wrapper (Phase 1, [issue #5](https://github.com/Mazen7atem/secure-coding-assistant/issues/5))
   *Done when:* all three languages parse, and a file with a syntax error does not crash the scan.
-- [ ] **M1-2** Detector registry and rule loader (Phase 1, [issue #6](https://github.com/Mazen7atem/secure-coding-assistant/issues/6))
+- [x] **M1-2** Detector registry and rule loader (Phase 1, [issue #6](https://github.com/Mazen7atem/secure-coding-assistant/issues/6))
   *Done when:* all 12 rules load, and a broken YAML file gives an error that names the file.
-- [ ] **M1-3** Scanner (Phase 1, [issue #7](https://github.com/Mazen7atem/secure-coding-assistant/issues/7))
+- [x] **M1-3** Scanner (Phase 1, [issue #7](https://github.com/Mazen7atem/secure-coding-assistant/issues/7))
   *Done when:* a scan returns complete findings, and one failing detector is reported in `errors` without stopping the scan.
 - [ ] **M1-4** Taint tracking inside a function (Phase 2, [issue #8](https://github.com/Mazen7atem/secure-coding-assistant/issues/8))
   *Done when:* a Python test shows the full trace from source to sink, a sanitizer stops it, and the API works for JavaScript and C.
@@ -140,7 +141,7 @@ Tick the box in the pull request that finishes the task.
 - [ ] **M1-6** Python samples and tests (Phase 2, [issue #10](https://github.com/Mazen7atem/secure-coding-assistant/issues/10))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
 - [ ] **M1-7** Report: architecture, detection techniques (Phase 4, [issue #11](https://github.com/Mazen7atem/secure-coding-assistant/issues/11))
-  *Done when:* both sections are complete and one teammate has reviewed them.
+  *Done when:* both sections are complete.
 
 ### Member 2 (Borhany): API, reporting, evaluation and JavaScript detectors
 
@@ -159,7 +160,7 @@ Tick the box in the pull request that finishes the task.
 - [ ] **M2-7** JavaScript samples and tests (Phase 2, [issue #18](https://github.com/Mazen7atem/secure-coding-assistant/issues/18))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
 - [ ] **M2-8** Report: reporting module, testing results, limitations (Phase 4, [issue #19](https://github.com/Mazen7atem/secure-coding-assistant/issues/19))
-  *Done when:* the three sections are complete, use the real evaluation numbers, and one teammate has reviewed them.
+  *Done when:* the three sections are complete and use the real evaluation numbers.
 
 ### Member 3 (Ziad): web interface, live editor and C detectors
 
@@ -199,11 +200,11 @@ You do not have to wait for each other. Until a part is ready, use what is in th
 
 | Who | Needs | From | Until it is ready |
 |---|---|---|---|
-| Members 2 and 3 | Parsed files for detector tests | M1-1 | The `make_source` fixture in `tests/conftest.py` parses all three languages |
+| Members 2 and 3 | Parsed files for detector tests | M1-1 | Ready. Tests can use the `make_source` fixture in `tests/conftest.py` |
 | Members 2 and 3 | Taint tracking | M1-4 | Write the detector with syntax-tree checks only. A detector must be able to work alone |
-| Member 2 | The scanner | M1-3 | Endpoints return `fixtures/sample_scan.json`. Build the store, uploads, export and compare with it |
-| Member 3 | Scan results | M2-1 | The API already returns mock scans in the final format |
-| Member 3 | Report and compare | M2-3, M2-4 | Both endpoints return mock data for the scan id `mock-scan` |
+| Member 2 | The scanner | M1-3 | Ready |
+| Member 3 | Scan results | M2-1 | Ready. `GET /api/scans/mock-scan` always returns an example scan with findings of all kinds |
+| Member 3 | Report and compare | M2-3, M2-4 | Ready. Both endpoints also accept the scan id `mock-scan` |
 | Member 2 | Samples from everyone | M1-6, M3-8 | Start the evaluation with your own JavaScript samples |
 | Member 1 | Nothing | | |
 
@@ -225,20 +226,19 @@ Member 3 can change one finding locally to test that badge.
 2. Create a branch named after your member number and the topic: `git switch -c m1/taint-tracking`.
 3. Commit small steps, then run `ruff check .`, `ruff format .` and `pytest`.
 4. Push, open a pull request, and write `Closes #` with the issue number.
-5. One teammate reviews it. Merge when the review and CI are green.
+5. Merge when CI is green. All three members review the whole project together before delivery.
 
 Never push directly to `main`. The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## 10. Definition of done
 
-A task is done when its "done when" line is true, tests and lint pass, and one teammate has reviewed
-it. A **detector** is done when:
+A task is done when its "done when" line is true, and tests and lint pass. All three members review
+everything together before delivery. A **detector** is done when:
 
 - the vulnerable sample is detected at the right line
 - the fixed sample gives no finding for that rule
 - the YAML text is complete
 - the tests pass
-- one teammate has reviewed it
 - known false positives are written in `docs/report/08-limitations.md`
 
 ## 11. How the tasks cover the marks
@@ -259,12 +259,13 @@ it. A **detector** is done when:
 |---|---|
 | Shared contracts | Written, waiting for the team to agree (ALL-1) |
 | `GET /api/languages` | Works |
-| `GET /api/rules` | Wired to `registry.load_rules()` (falls back to mock fixture until M1-2 is merged) |
-| Scan endpoints (`POST /api/scan/*`, `GET /api/scans/{id}`) | Wired to `scanner.scan()`, `uploads`, and `ScanStore` (falls back to mock until M1-3 and M2-2 are merged) |
+| `GET /api/rules` | Works, reads the rule files |
+| Scan endpoints (`POST /api/scan/*`, `GET /api/scans/{id}`) | Work, with real scans |
 | Report endpoint (`GET /api/scans/{id}/report`) | Implemented (HTML with Jinja2 autoescape and JSON downloads) |
 | Compare endpoint (`GET /api/scans/{before}/compare/{after}`) | Implemented (matches findings across shifted line numbers) |
-| Web page | **Mock**: one button shows the example scan as raw JSON |
-| Parser, registry, scanner, taint tracking | Not implemented |
+| Web page | Placeholder. Its button sends an empty snippet, so it shows an empty scan. The example scan is at `GET /api/scans/mock-scan` |
+| Parser, registry, scanner | Implemented |
+| Taint tracking | Not implemented |
 | All 12 detectors | 4 JavaScript detectors implemented (M2-6); Python and C/common detectors not implemented |
 | Rule files | 4 JavaScript rules complete (M2-6); Python and C/common rule text is TODO |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
@@ -276,6 +277,7 @@ it. A **detector** is done when:
 | Samples | 8 JavaScript samples (4 vulnerable, 4 fixed) implemented (M2-7); Python and C/common pending |
 | Report and presentation | Sections 06, 07, 08 written (M2-8; section 07/08 pending M1 & M3 final numbers); remaining sections and slides are outlines |
 
-Mock API responses have the header `X-Mock-Data: true`. Mock scans and comparisons also contain
-`"mock": true`, and the page then shows a "Mock data" banner. Update this table when you finish a
+A detector that is not finished is listed in the `errors` of each scan. Only the example scan
+`mock-scan` is mock data: its responses have the header `X-Mock-Data: true` and contain `"mock": true`,
+and the page then shows a "Mock data" banner. Update this table when you finish a
 task.
