@@ -261,6 +261,35 @@ def test_report_is_a_download(client, format, media_type):
     assert response.status_code == 200
     assert response.headers["content-type"].startswith(media_type)
     assert response.headers["content-disposition"].startswith("attachment")
+    if format == "html":
+        assert "<script>" not in response.text
+        assert "&lt;script&gt;alert(1)&lt;/script&gt;" in response.text
+    else:
+        assert ScanResult.model_validate_json(response.text).id == "mock-scan"
+
+
+def test_report_downloads_real_stored_scan_in_both_formats(client, monkeypatch):
+    real_scan = make_real_scan("real-report-42", files_scanned=2)
+    monkeypatch.setattr(scanner, "scan", lambda files: real_scan)
+
+    post_resp = client.post(
+        "/api/scan/snippet", json={"code": "x = 1", "language": "python", "filename": "a.py"}
+    )
+    assert post_resp.status_code == 200
+
+    html_resp = client.get("/api/scans/real-report-42/report", params={"format": "html"})
+    assert html_resp.status_code == 200
+    assert "X-Mock-Data" not in html_resp.headers
+    assert html_resp.headers["content-type"].startswith("text/html")
+    assert 'filename="report-real-report-42.html"' in html_resp.headers["content-disposition"]
+    assert "real-report-42" in html_resp.text
+
+    json_resp = client.get("/api/scans/real-report-42/report", params={"format": "json"})
+    assert json_resp.status_code == 200
+    assert "X-Mock-Data" not in json_resp.headers
+    assert json_resp.headers["content-type"].startswith("application/json")
+    assert 'filename="report-real-report-42.json"' in json_resp.headers["content-disposition"]
+    assert ScanResult.model_validate_json(json_resp.text) == real_scan
 
 
 def test_compare(client):
