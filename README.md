@@ -134,7 +134,7 @@ Tick the box in the pull request that finishes the task.
   *Done when:* all 12 rules load, and a broken YAML file gives an error that names the file.
 - [x] **M1-3** Scanner (Phase 1, [issue #7](https://github.com/Mazen7atem/secure-coding-assistant/issues/7))
   *Done when:* a scan returns complete findings, and one failing detector is reported in `errors` without stopping the scan.
-- [ ] **M1-4** Taint tracking inside a function (Phase 2, [issue #8](https://github.com/Mazen7atem/secure-coding-assistant/issues/8))
+- [x] **M1-4** Taint tracking inside a function (Phase 2, [issue #8](https://github.com/Mazen7atem/secure-coding-assistant/issues/8))
   *Done when:* a Python test shows the full trace from source to sink, a sanitizer stops it, and the API works for JavaScript and C.
 - [ ] **M1-5** Python detectors and rules (Phase 2, [issue #9](https://github.com/Mazen7atem/secure-coding-assistant/issues/9))
   *Done when:* all four meet the definition of done.
@@ -201,7 +201,7 @@ You do not have to wait for each other. Until a part is ready, use what is in th
 | Who | Needs | From | Until it is ready |
 |---|---|---|---|
 | Members 2 and 3 | Parsed files for detector tests | M1-1 | Ready. Tests can use the `make_source` fixture in `tests/conftest.py` |
-| Members 2 and 3 | Taint tracking | M1-4 | Write the detector with syntax-tree checks only. A detector must be able to work alone |
+| Members 2 and 3 | Taint tracking | M1-4 | Ready: `find_flows` in `engine/taint.py`. It is optional |
 | Member 2 | The scanner | M1-3 | Ready |
 | Member 3 | Scan results | M2-1 | Ready. `GET /api/scans/mock-scan` always returns an example scan with findings of all kinds |
 | Member 3 | Report and compare | M2-3, M2-4 | Ready. Both endpoints also accept the scan id `mock-scan` |
@@ -264,8 +264,7 @@ everything together before delivery. A **detector** is done when:
 | Report endpoint (`GET /api/scans/{id}/report`) | Implemented (HTML with Jinja2 autoescape and JSON downloads) |
 | Compare endpoint (`GET /api/scans/{before}/compare/{after}`) | Implemented (matches findings across shifted line numbers) |
 | Web page | Placeholder. Its button sends an empty snippet, so it shows an empty scan. The example scan is at `GET /api/scans/mock-scan` |
-| Parser, registry, scanner | Implemented |
-| Taint tracking | Not implemented |
+| Parser, registry, scanner, taint tracking | Implemented |
 | All 12 detectors | 4 JavaScript detectors implemented (M2-6); Python and C/common detectors not implemented |
 | Rule files | 4 JavaScript rules complete (M2-6); Python and C/common rule text is TODO |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
