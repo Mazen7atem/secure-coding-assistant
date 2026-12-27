@@ -11,12 +11,16 @@ We test the system at two levels:
    languages, `ScanStore` FIFO eviction, all bad-upload security rejections (zip-slip, zip-bomb,
    symlinks, oversized uploads, disallowed extensions, temp cleanup), HTML XSS escaping,
    line-shift-resilient scan comparison, evaluation metric math, and detector edge cases. All
-   **432 tests** currently pass (`ruff check .`, `ruff format --check .`, and `pytest`).
+   **440 tests** currently pass (`ruff check .`, `ruff format --check .`, and `pytest`).
 2. **Ground-truth vulnerability evaluation (`python evaluation/evaluate.py`):** Runs the detection
    engine over paired vulnerable and fixed sample programs in `samples/vulnerable/` and
    `samples/fixed/` and compares actual findings against `evaluation/expected.yaml`. Each sample
    file contains one targeted vulnerability (marked with `VULNERABLE` in `samples/vulnerable/`) and
    a corresponding secure rewrite in `samples/fixed/` expected to produce zero findings.
+
+In addition, `python evaluation/rehearse_demo.py` does the whole demonstration through the API: it scans each
+vulnerable sample and its corrected version, compares both scans and downloads the report. At the moment, 8 of the
+12 types pass all of these steps, and the other four have no samples yet (M3-8).
 
 Findings are matched using `(file, rule_id, line)` multisets to compute:
 

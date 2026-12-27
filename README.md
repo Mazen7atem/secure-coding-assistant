@@ -273,6 +273,7 @@ everything together before delivery. A **detector** is done when:
 | Compare scans (`compare.py`) | Implemented (line-shift-resilient multiset matching) |
 | Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
+| Demo rehearsal (`evaluation/rehearse_demo.py`) | Script and [demo guide](docs/presentation/demo.md) written (ALL-4). 8 of 12 types are ready. The rehearsal with the whole team is still to do |
 | Samples | 8 Python (M1-6) and 8 JavaScript (M2-7) samples, half vulnerable and half fixed; C/common pending |
 | Report and presentation | Sections 01, 02 and 09 (ALL-2) written, waiting for all members to read them. Sections 03 and 04 (M1-7) and 06, 07 and 08 (M2-8) written. The C and credentials results in 04, 07, 08 and 09 are pending (M3-7, M3-8). Section 05 (M3-9) and the slides are outlines |
 
