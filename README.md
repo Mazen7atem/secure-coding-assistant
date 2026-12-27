@@ -5,8 +5,7 @@ how to fix them. It supports Python, JavaScript and C.
 
 This is our project for CSC412, Software Security.
 
-> **Status: in progress.** Scans are real, but not all detectors are finished, and the web page is still a
-> placeholder.
+> **Status: all parts work.** What is left is for the team: read the report, practise, and check the time.
 > See [Project status](#12-project-status).
 
 ## 1. What we are building
@@ -164,23 +163,23 @@ Tick the box in the pull request that finishes the task.
 
 ### Member 3 (Ziad): web interface, live editor and C detectors
 
-- [ ] **M3-1** Upload page (Phase 1, [issue #20](https://github.com/Mazen7atem/secure-coding-assistant/issues/20))
+- [x] **M3-1** Upload page (Phase 1, [issue #20](https://github.com/Mazen7atem/secure-coding-assistant/issues/20))
   *Done when:* a file and a zip can be sent, and a refused upload shows a message the user understands.
-- [ ] **M3-2** Results view (Phase 1, [issue #21](https://github.com/Mazen7atem/secure-coding-assistant/issues/21))
+- [x] **M3-2** Results view (Phase 1, [issue #21](https://github.com/Mazen7atem/secure-coding-assistant/issues/21))
   *Done when:* every finding of the mock scan is shown, and the filters and the jump work.
-- [ ] **M3-3** Finding details (Phase 2, [issue #22](https://github.com/Mazen7atem/secure-coding-assistant/issues/22))
+- [x] **M3-3** Finding details (Phase 2, [issue #22](https://github.com/Mazen7atem/secure-coding-assistant/issues/22))
   *Done when:* all rule text and every trace step of a finding are visible.
-- [ ] **M3-4** Live editor (bonus) (Phase 3, [issue #23](https://github.com/Mazen7atem/secure-coding-assistant/issues/23))
+- [x] **M3-4** Live editor (bonus) (Phase 3, [issue #23](https://github.com/Mazen7atem/secure-coding-assistant/issues/23))
   *Done when:* typing vulnerable code underlines it, fixing it removes the line, and it works without internet.
-- [ ] **M3-5** Verify view (Phase 3, [issue #24](https://github.com/Mazen7atem/secure-coding-assistant/issues/24))
+- [x] **M3-5** Verify view (Phase 3, [issue #24](https://github.com/Mazen7atem/secure-coding-assistant/issues/24))
   *Done when:* fixing a sample moves its finding to fixed, and the report downloads.
-- [ ] **M3-6** Show scanned code safely (Phase 2, [issue #25](https://github.com/Mazen7atem/secure-coding-assistant/issues/25))
+- [x] **M3-6** Show scanned code safely (Phase 2, [issue #25](https://github.com/Mazen7atem/secure-coding-assistant/issues/25))
   *Done when:* code that contains `<script>` or `<img onerror>` appears as text in every view, and no script runs.
-- [ ] **M3-7** C detectors, credentials detector, and rules (Phase 2, [issue #26](https://github.com/Mazen7atem/secure-coding-assistant/issues/26))
+- [x] **M3-7** C detectors, credentials detector, and rules (Phase 2, [issue #26](https://github.com/Mazen7atem/secure-coding-assistant/issues/26))
   *Done when:* all four meet the definition of done.
-- [ ] **M3-8** C and credentials samples and tests (Phase 2, [issue #27](https://github.com/Mazen7atem/secure-coding-assistant/issues/27))
+- [x] **M3-8** C and credentials samples and tests (Phase 2, [issue #27](https://github.com/Mazen7atem/secure-coding-assistant/issues/27))
   *Done when:* tests prove the right line for each vulnerable sample and no finding for each fixed one.
-- [ ] **M3-9** Report: interface and user guide (Phase 4, [issue #28](https://github.com/Mazen7atem/secure-coding-assistant/issues/28))
+- [x] **M3-9** Report: interface and user guide (Phase 4, [issue #28](https://github.com/Mazen7atem/secure-coding-assistant/issues/28))
   *Done when:* a new user can scan, fix and verify a sample by following the guide.
 
 ### Everyone
@@ -257,25 +256,25 @@ everything together before delivery. A **detector** is done when:
 
 | Part | Status |
 |---|---|
-| Shared contracts | Written, waiting for the team to agree (ALL-1) |
+| Shared contracts | Unchanged since the start and used by all parts. Waiting for three times "yes" in issue #1 (ALL-1) |
 | `GET /api/languages` | Works |
 | `GET /api/rules` | Works, reads the rule files |
 | Scan endpoints (`POST /api/scan/*`, `GET /api/scans/{id}`) | Work, with real scans |
 | Report endpoint (`GET /api/scans/{id}/report`) | Implemented (HTML with Jinja2 autoescape and JSON downloads) |
 | Compare endpoint (`GET /api/scans/{before}/compare/{after}`) | Implemented (matches findings across shifted line numbers) |
-| Web page | Placeholder. Its button sends an empty snippet, so it shows an empty scan. The example scan is at `GET /api/scans/mock-scan` |
+| Web page | Works (M3-1 to M3-3, M3-5, M3-6): file, zip and code input, results with filters, details, comparison and reports |
 | Parser, registry, scanner, taint tracking | Implemented |
-| All 12 detectors | 4 Python (M1-5) and 4 JavaScript (M2-6) detectors implemented; C/common detectors not implemented |
-| Rule files | 4 Python (M1-5) and 4 JavaScript (M2-6) rules complete; C/common rule text is TODO |
+| All 12 detectors | Implemented: 4 Python (M1-5), 4 JavaScript (M2-6), 3 C and hardcoded credentials (M3-7) |
+| Rule files | All 12 complete |
 | Scan store (`ScanStore`) | Implemented (bounded in-memory FIFO store) |
 | Safe uploads (`uploads.py`) | Implemented (size/count limits, allowed extensions, zip-slip & zip-bomb guards, temp cleanup) |
 | Report export (`export.py`) | Implemented (JSON and autoescaped HTML) |
 | Compare scans (`compare.py`) | Implemented (line-shift-resilient multiset matching) |
-| Live editor | Not implemented. Monaco 0.58.0 is in `frontend/vendor/monaco/` |
+| Live editor | Works (M3-4) with Monaco 0.58.0 from `frontend/vendor/monaco/`, without internet |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
-| Demo rehearsal (`evaluation/rehearse_demo.py`) | Script and [demo guide](docs/presentation/demo.md) written (ALL-4). 8 of 12 types are ready. The rehearsal with the whole team is still to do |
-| Samples | 8 Python (M1-6) and 8 JavaScript (M2-7) samples, half vulnerable and half fixed; C/common pending |
-| Report and presentation | Sections 01, 02 and 09 (ALL-2) written, waiting for all members to read them. Sections 03 and 04 (M1-7) and 06, 07 and 08 (M2-8) written. The C and credentials results in 04, 07, 08 and 09 are pending (M3-7, M3-8). Section 05 (M3-9) is an outline. The [slides](docs/presentation/slides.pptx) (ALL-3) are written. Slide 11 needs a screenshot of the finished page, and every member still has to practise |
+| Demo rehearsal (`evaluation/rehearse_demo.py`) | Script and [demo guide](docs/presentation/demo.md) written (ALL-4). 12 of 12 types are ready. The rehearsal with the whole team is still to do |
+| Samples | 28: 8 Python (M1-6), 8 JavaScript (M2-7), 6 C and 6 for credentials (M3-8), half vulnerable and half fixed |
+| Report and presentation | All nine sections and the [slides](docs/presentation/slides.pptx) are written. Every member still has to read the report (ALL-2) and practise (ALL-3) |
 
 A detector that is not finished is listed in the `errors` of each scan. Only the example scan
 `mock-scan` is mock data: its responses have the header `X-Mock-Data: true` and contain `"mock": true`,
