@@ -52,7 +52,7 @@ machine learning to learn sources, sinks and sanitizers [7].
 | | SonarQube Community Build | Semgrep Community Edition | CodeQL | Snyk Code | Our tool |
 |---|---|---|---|---|---|
 | Follows tainted data | No | In one function | In the whole program | Between files | In one function |
-| C code | No | Yes | Yes | Yes | Planned, see [section 4](04-detection-techniques.md#supported-vulnerabilities) |
+| C code | No | Yes | Yes | Yes | Yes |
 | Code stays on the user's computer | Yes, on your own server | Yes | Yes, with the command line tool | No, in the normal version | Yes |
 | Vulnerability types | Many | Many | Many | Many | 12 |
 

@@ -57,7 +57,17 @@ For each rule:
 
 ### C and credentials detectors (Member 3)
 
-- Pending addition by Member 3 (M3-7) when the detectors are merged.
+- **Buffer overflow (`buffer-overflow`):** Every call of `gets`, `strcpy`, `strcat`, `sprintf` and `vsprintf` is
+  reported, even if the text always fits, such as `strcpy(buffer, "ok")` with 8 bytes.
+- **Format string (`format-string`):** Every format that is not written directly as a text is reported. This includes
+  a constant (`const char *format = "%s"`), a macro, and `flag ? "a" : "b"` with two fixed texts.
+- **Improper input validation (`improper-input-validation`):** Only a check with both limits, in this form and with
+  a number, is understood: `if (i < 0 || i >= 10) return;` or `if (i >= 0 && i < 10)`. A correct check is still
+  reported if the limit is a name (`i >= SIZE`) or `sizeof`, if it is written as `i > 9`, or if the program stops with
+  `exit()`.
+- **Hardcoded credentials (`hardcoded-credentials`):** Any fixed text under a name such as `password` or `token` is
+  reported, also a placeholder or a label. The name `token` often means a piece of text and not a secret. In the
+  Monaco editor this gave 1,245 false alarms, see [testing results](07-testing-results.md#test-with-real-code).
 
 ## Known false negatives
 
@@ -101,7 +111,18 @@ For each rule:
 
 ### C and credentials detectors (Member 3)
 
-- Pending addition by Member 3 (M3-7) when the detectors are merged.
+- **Buffer overflow:** The size of a buffer is not known. `memcpy(buffer, input, 100)` into 10 bytes is not reported,
+  and neither is `scanf("%s", buffer)`.
+- **Format string:** A call through a macro, a function pointer or an own function is not seen.
+- **Improper input validation:** Only `atoi`, `strtol` and similar functions are sources, so a number from `scanf` is
+  missed. The number is lost after a calculation (`n * 4`), after a cast (`(size_t)atoi(text)`), and if it gets its
+  value inside an `if` and is used after it. A use inside the condition of an `if` is not checked. If the limit in the
+  check is larger than the array, nothing is reported.
+- **Improper input validation in deeply nested code:** The detector stops at 80 levels of the syntax tree **without a
+  message**. About 40 `else if` in a row are enough to reach this. All other detectors have no such limit.
+- **Hardcoded credentials:** Only a fixed list of names is known. `DB_PASSWORD` is found, but `ADMIN_PASSWORD` and
+  `AWS_SECRET_ACCESS_KEY` are not. A password is also missed as an argument (`connect(password="...")`), in
+  `config["password"] = "..."`, in a JavaScript template text, or in a field of a JavaScript class.
 
 ## Limits of the approach
 

@@ -35,8 +35,8 @@ example.
 | One developer on one computer, without internet | User accounts, teams and a public server |
 
 The assignment asks for at least ten vulnerability types. We planned twelve, four for each member of the team.
-The [table of supported vulnerabilities](04-detection-techniques.md#supported-vulnerabilities) shows which of them
-are finished.
+The [table of supported vulnerabilities](04-detection-techniques.md#supported-vulnerabilities) lists all of
+them.
 
 The users of the tool upload code that nobody has checked. The tool must therefore be safe itself: it never runs
 the uploaded code, it limits the size of uploads, and it shows code only as text. The

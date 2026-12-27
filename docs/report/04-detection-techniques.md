@@ -98,6 +98,10 @@ Python detectors use it. The JavaScript detectors were finished before the track
 their own: they look up which values a variable can have at the place of the sink. They also report a value that
 they cannot explain, with medium confidence, so they find more but also give more false alarms.
 
+The C detectors and the credentials detector do not use the tracker either. Three of them are rules on the tree. The
+one for improper input validation follows a number, such as the result of `atoi`, with a small method of its own.
+They always report medium confidence, because they do not know if an attacker controls the data.
+
 ## Supported vulnerabilities
 
 | Vulnerability | CWE | Language | Severity | Technique | State |
@@ -110,9 +114,9 @@ they cannot explain, with medium confidence, so they find more but also give mor
 | Code injection (`eval`) | CWE-95 | JavaScript | Critical | Tree rule for `eval`, `Function` and timers | Done |
 | Open redirect | CWE-601 | JavaScript | Medium | Tree rule for redirects, with values of variables | Done |
 | Weak cryptography | CWE-327 | JavaScript | Medium | Tree rule for the name of the algorithm | Done |
-| Buffer overflow | CWE-120 | C | Critical | | Not finished (M3-7) |
-| Format string | CWE-134 | C | High | | Not finished (M3-7) |
-| Improper input validation | CWE-20 | C | Medium | | Not finished (M3-7) |
-| Hardcoded credentials | CWE-798 | All three | High | | Not finished (M3-7) |
+| Buffer overflow | CWE-120 | C | Critical | Tree rule for functions that do not know the size of the target | Done |
+| Format string | CWE-134 | C | High | Tree rule for a format that is not a fixed text | Done |
+| Improper input validation | CWE-20 | C | Medium | Follows a converted number to an index or a size, with simple range checks | Done |
+| Hardcoded credentials | CWE-798 | All three | High | Tree rule for a fixed text that is stored under a name such as `password` | Done |
 
 What each detector misses or reports wrongly is listed in [limitations](08-limitations.md).

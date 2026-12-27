@@ -12,8 +12,7 @@ The script does the whole demo through the real API in about a second. For each 
 file, scans the fixed file, compares both scans and downloads the report. It prints `READY` or the problem, and
 needs no internet. Add `--show` to see each finding and the path of the data.
 
-The demo is ready when it says `12 of 12`. On 27 December 2026 it says `8 of 12`: the C samples and the
-credentials samples are missing (M3-7, M3-8). The web page also has to be finished first (M3-1 to M3-5).
+The demo is ready when it says `12 of 12`. This is the case since 27 December 2026.
 
 ## Before the demo
 
@@ -32,14 +31,17 @@ The times are a proposal for 10 minutes. Change them when the time limit is know
 
 | Time | Who | What to do | What to say |
 |---|---|---|---|
-| 0:00 | Mazen | Scan `vulnerable/python/sql_injection.py`. Open the finding and show the path of the data | "The name comes from the visitor in line 10, is joined into the query in line 11, and reaches the database in line 12." |
-| 1:30 | Mazen | Show the corrected example, scan `fixed/python/sql_injection.py`, and compare | "The value is now sent separately. The finding moved to fixed, and nothing new appeared." |
+| 0:00 | Mazen | Paste `vulnerable/python/sql_injection.py` into the code editor. Open the finding, show the path of the data, and click **Set current as baseline** | "The name comes from the visitor in line 10, is joined into the query in line 11, and reaches the database in line 12." |
+| 1:30 | Mazen | Show the corrected example, paste `fixed/python/sql_injection.py`, and click **Compare with baseline** | "The value is now sent separately. The finding moved to fixed, and nothing new appeared." |
 | 2:30 | Mazen | The other three Python samples, vulnerable then fixed | One sentence for each: where the data comes from, and what an attacker can do |
 | 4:00 | Borhany | The four JavaScript samples, vulnerable then fixed | "Weak cryptography has no path. The name of the algorithm is already the problem." |
 | 6:00 | Borhany | Download the HTML report of one scan and open it | "The code is shown as text. A script inside the scanned code does not run here." |
 | 6:30 | Ziad | The three C samples and hardcoded credentials, vulnerable then fixed | "C has no automatic check of sizes, so the program must do it." |
 | 8:30 | Ziad | Type vulnerable code in the live editor, then correct it | "The line is marked while I type, and the mark disappears after the correction." |
 | 9:30 | Everyone | Say one limitation openly | "We follow data inside one function. Between functions, we can miss a problem." |
+
+For a comparison, keep the same file name in both scans. With another name, the finding appears as fixed only because
+the file is gone.
 
 ## If something goes wrong
 

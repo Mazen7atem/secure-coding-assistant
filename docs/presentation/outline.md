@@ -24,14 +24,10 @@ so check it before you practise.
 
 Every member can be asked about their own four vulnerability types.
 
-## Update before the presentation
+## Changing the slides
 
-| Slide | What to change | When |
-|---|---|---|
-| 3 | "Planned" for C code becomes "Yes" | M3-7 is merged |
-| 9 | The three numbers and the title, from `python evaluation/evaluate.py` | M3-7 and M3-8 are merged |
-| 11 | A real screenshot, and a check that the text describes the finished page | M3-1 to M3-6 are merged |
-| 12 | Remove "in progress" in the third column | M3-7 and M3-8 are merged |
+The numbers on slides 9 and 10 come from [section 07](../report/07-testing-results.md). Change them when a detector
+changes: run `python evaluation/evaluate.py` for slide 9.
 
 Only one person should edit `slides.pptx` at a time, because git cannot merge two versions of it.
 

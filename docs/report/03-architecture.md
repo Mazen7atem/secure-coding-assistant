@@ -94,7 +94,7 @@ tree-sitter starts at 0 and counts bytes, so a letter such as "é" counts twice.
 | **Rule text in YAML**, separate from the code | The text can be improved without changing code, and every finding of a type has the same text | A rule has two files that must fit together. A test checks this |
 | **Detectors are found automatically** | A new detector is one new file. Two members never have to change the same list | A wrong rule id is only noticed when the program runs. A test checks this too |
 | **Each detector runs separately** | One mistake cannot stop the whole scan | A failed detector needs attention from the user, so it is shown in the errors |
-| **No recursion on the syntax tree** | Python stops after about 1,000 nested calls. An attacker could hide a problem behind 3,000 brackets | The code keeps its own list of open work, which is harder to read |
+| **No recursion on the syntax tree** | Python stops after about 1,000 nested calls. An attacker could hide a problem behind 3,000 brackets | The code keeps its own list of open work, which is harder to read. One detector, improper input validation, does use recursion and stops at 80 levels, see [limitations](08-limitations.md) |
 | **FastAPI and Pydantic** | Input is checked automatically, and the API has an interactive page for tests | More packages than a very small server needs |
 | **Results only in memory** | The tool runs on one computer for one user, so it needs no database | A restart deletes all scans |
 | **Plain HTML, CSS and JavaScript** | No build step, and the demo works without internet | No ready-made components |
