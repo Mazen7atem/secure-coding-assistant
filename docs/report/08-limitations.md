@@ -61,13 +61,11 @@ For each rule:
   reported, even if the text always fits, such as `strcpy(buffer, "ok")` with 8 bytes.
 - **Format string (`format-string`):** Every format that is not written directly as a text is reported. This includes
   a constant (`const char *format = "%s"`), a macro, and `flag ? "a" : "b"` with two fixed texts.
-- **Improper input validation (`improper-input-validation`):** Only a check with both limits, in this form and with
-  a number, is understood: `if (i < 0 || i >= 10) return;` or `if (i >= 0 && i < 10)`. A correct check is still
-  reported if the limit is a name (`i >= SIZE`) or `sizeof`, if it is written as `i > 9`, or if the program stops with
-  `exit()`.
-- **Hardcoded credentials (`hardcoded-credentials`):** Any fixed text under a name such as `password` or `token` is
-  reported, also a placeholder or a label. The name `token` often means a piece of text and not a secret. In the
-  Monaco editor this gave 1,245 false alarms, see [testing results](07-testing-results.md#test-with-real-code).
+- **Improper input validation (`improper-input-validation`):** A check inside another function, such as
+  `if (!in_range(i)) return;`, is not understood. The same is true if the program stops with its own function, such as
+  `die()`, and for `assert`, because a release build often removes it.
+- **Hardcoded credentials (`hardcoded-credentials`):** A placeholder such as `API_KEY = "your-key-here"` is reported,
+  because the tool cannot know that it is not real. So is a word in a table, such as `"pwd": "some text"`.
 
 ## Known false negatives
 
@@ -115,14 +113,12 @@ For each rule:
   and neither is `scanf("%s", buffer)`.
 - **Format string:** A call through a macro, a function pointer or an own function is not seen.
 - **Improper input validation:** Only `atoi`, `strtol` and similar functions are sources, so a number from `scanf` is
-  missed. The number is lost after a calculation (`n * 4`), after a cast (`(size_t)atoi(text)`), and if it gets its
-  value inside an `if` and is used after it. A use inside the condition of an `if` is not checked. If the limit in the
-  check is larger than the array, nothing is reported.
-- **Improper input validation in deeply nested code:** The detector stops at 80 levels of the syntax tree **without a
-  message**. About 40 `else if` in a row are enough to reach this. All other detectors have no such limit.
-- **Hardcoded credentials:** Only a fixed list of names is known. `DB_PASSWORD` is found, but `ADMIN_PASSWORD` and
-  `AWS_SECRET_ACCESS_KEY` are not. A password is also missed as an argument (`connect(password="...")`), in
-  `config["password"] = "..."`, in a JavaScript template text, or in a field of a JavaScript class.
+  missed. The number is lost after a calculation (`n * 4`), in `argc > 1 ? atoi(argv[1]) : 0`, and through a pointer. If
+  the limit in the check is larger than the array, or if the number grows after the check (`i += 5`), nothing is
+  reported. A function with more than 1,000 such numbers is not checked, and the scan shows an error for the file.
+- **Hardcoded credentials:** The name must end with a known word, such as `password`, `secret` or `api_key`, so
+  `password_admin` is missed. Under the name `token`, only a text with at least 12 characters, with letters and digits
+  and without spaces, is reported. A text that is joined from parts (`"abc" + "def"`) is not seen.
 
 ## Limits of the approach
 

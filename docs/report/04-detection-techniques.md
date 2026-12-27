@@ -99,7 +99,8 @@ their own: they look up which values a variable can have at the place of the sin
 they cannot explain, with medium confidence, so they find more but also give more false alarms.
 
 The C detectors and the credentials detector do not use the tracker either. Three of them are rules on the tree. The
-one for improper input validation follows a number, such as the result of `atoi`, with a small method of its own.
+one for improper input validation follows a number, such as the result of `atoi`, with a method of its own. For each
+number it remembers if the code has checked a lower and an upper limit, on every path that leads to the use.
 They always report medium confidence, because they do not know if an attacker controls the data.
 
 ## Supported vulnerabilities
@@ -116,7 +117,7 @@ They always report medium confidence, because they do not know if an attacker co
 | Weak cryptography | CWE-327 | JavaScript | Medium | Tree rule for the name of the algorithm | Done |
 | Buffer overflow | CWE-120 | C | Critical | Tree rule for functions that do not know the size of the target | Done |
 | Format string | CWE-134 | C | High | Tree rule for a format that is not a fixed text | Done |
-| Improper input validation | CWE-20 | C | Medium | Follows a converted number to an index or a size, with simple range checks | Done |
-| Hardcoded credentials | CWE-798 | All three | High | Tree rule for a fixed text that is stored under a name such as `password` | Done |
+| Improper input validation | CWE-20 | C | Medium | Follows a converted number to an index or a size, and checks both limits on every path | Done |
+| Hardcoded credentials | CWE-798 | All three | High | Tree rule for a fixed text under a name such as `password`. For `token`, the text must also look random | Done |
 
 What each detector misses or reports wrongly is listed in [limitations](08-limitations.md).

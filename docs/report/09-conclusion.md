@@ -19,9 +19,9 @@ all three languages. Each one finds its vulnerable sample at the right line and 
 sample. The live editor checks the code while the developer types, and everything works without internet.
 
 We also scanned thousands of files that we did not write, without a crash. These results show that the detectors work
-for typical cases. They do not show that the tool finds every problem. They also showed a weakness: the detector for
-hardcoded credentials gives many false alarms, because it only looks at names. The
-[limitations](08-limitations.md) describe this and the other gaps.
+for typical cases. They do not show that the tool finds every problem. The scan of real code also helped us to improve
+the tool: the detector for hardcoded credentials first gave more than 1,000 false alarms in one editor, and now it
+gives none there. The [limitations](08-limitations.md) describe the gaps that we know.
 
 ## What we learned
 
@@ -37,8 +37,8 @@ hardcoded credentials gives many false alarms, because it only looks at names. T
 
 ## Future work
 
-1. **Reduce the false alarms for credentials**, for example with a closer look at the text and not only at the name.
-   In C, the tool should understand more forms of a correct check.
+1. **Know more about C.** The tool should know the size of an array, and follow a number from `scanf` or through a
+   calculation.
 2. **Follow data between functions**, first inside one file. This would remove our most important limitation.
 3. **Measure with more code.** We have one vulnerable sample for each type and language, and we wrote them ourselves. A public
    collection of vulnerable programs would give a more honest number.

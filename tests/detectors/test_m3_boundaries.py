@@ -36,16 +36,6 @@ def test_descriptor_format_position(make_source, name, args, expected):
             id="trusted-format",
         ),
         pytest.param(
-            ImproperInputValidationDetector,
-            "void f(char *s){int i=atoi(s); if(i<0 || i>=LIMIT)return; a[i]=1;}",
-            id="symbolic-limit",
-        ),
-        pytest.param(
-            ImproperInputValidationDetector,
-            "void f(char *s){int i=atoi(s); if(0<=i && i<8)a[i]=1;}",
-            id="equivalent-guard",
-        ),
-        pytest.param(
             HardcodedCredentialsDetector,
             'char *password="DEMO_ONLY_NOT_REAL";',
             id="dummy-password",
