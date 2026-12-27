@@ -59,3 +59,51 @@ samples:
         line: 4
   - file: fixed/javascript/weak_cryptography.js
     findings: []
+
+  - file: vulnerable/c/buffer_overflow.c
+    findings:
+      - rule_id: buffer-overflow
+        line: 3
+
+  - file: fixed/c/buffer_overflow.c
+    findings: []
+
+  - file: vulnerable/c/format_string.c
+    findings:
+      - rule_id: format-string
+        line: 3
+
+  - file: fixed/c/format_string.c
+    findings: []
+
+  - file: vulnerable/c/improper_input_validation.c
+    findings:
+      - rule_id: improper-input-validation
+        line: 4
+
+  - file: fixed/c/improper_input_validation.c
+    findings: []
+
+  - file: vulnerable/c/hardcoded_credentials.c
+    findings:
+      - rule_id: hardcoded-credentials
+        line: 2
+
+  - file: fixed/c/hardcoded_credentials.c
+    findings: []
+
+  - file: vulnerable/python/hardcoded_credentials.py
+    findings:
+      - rule_id: hardcoded-credentials
+        line: 1
+
+  - file: fixed/python/hardcoded_credentials.py
+    findings: []
+
+  - file: vulnerable/javascript/hardcoded_credentials.js
+    findings:
+      - rule_id: hardcoded-credentials
+        line: 1
+
+  - file: fixed/javascript/hardcoded_credentials.js
+    findings: []
