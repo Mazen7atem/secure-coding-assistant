@@ -11,7 +11,7 @@ We test the system at two levels:
    languages, `ScanStore` FIFO eviction, all bad-upload security rejections (zip-slip, zip-bomb,
    symlinks, oversized uploads, disallowed extensions, temp cleanup), HTML XSS escaping,
    line-shift-resilient scan comparison, evaluation metric math, and detector edge cases. All
-   **480 tests** currently pass (`ruff check .`, `ruff format --check .`, and `pytest`).
+   **552 tests** currently pass (`ruff check .`, `ruff format --check .`, and `pytest`).
 2. **Ground-truth vulnerability evaluation (`python evaluation/evaluate.py`):** Runs the detection
    engine over paired vulnerable and fixed sample programs in `samples/vulnerable/` and
    `samples/fixed/` and compares actual findings against `evaluation/expected.yaml`. Each sample
@@ -62,15 +62,15 @@ To look for false alarms and crashes, we also scanned code that we did not write
 
 | Code | Files | Findings | Crashes | Slowest file |
 |---|---:|---:|---:|---:|
-| Python standard library and installed packages, without their tests | 8,155 | 89 | 0 | 0.8 s |
-| JavaScript files of the Monaco editor and our page, below 1 MB | 128 | 1,250 | 0 | 1.3 s |
+| Python standard library and installed packages, without their tests | 8,155 | 59 | 0 | 0.8 s |
+| JavaScript files of the Monaco editor and our page, below 1 MB | 128 | 5 | 0 | 1.4 s |
 | C files that are installed with Linux packages, mostly examples and kernel tools | 350 | 214 | 0 | 0.1 s |
 
 The findings for each rule:
 
 | Rule | Python | JavaScript | C |
 |---|---:|---:|---:|
-| `hardcoded-credentials` | 33 | 1,245 | 0 |
+| `hardcoded-credentials` | 3 | 0 | 0 |
 | `insecure-deserialization` | 40 | | |
 | `os-command-injection` | 8 | | |
 | `sql-injection` | 7 | | |
@@ -81,10 +81,12 @@ The findings for each rule:
 | `format-string` | | | 64 |
 | `improper-input-validation` | | | 2 |
 
-**Hardcoded credentials gives many false alarms.** All 1,245 findings in Monaco have the name `token`. An editor uses
-this word for a piece of text with a color, as in `token: "string"`, and not for a secret. We also read all 33
-findings in the Python files. None of them is a real password. Most are again colors, for example in the package
-`pygments`. The detector looks only at the name, so it cannot see the difference.
+**This test helped us to improve a detector.** The first version of the credentials detector reported 1,245 problems in
+Monaco and 33 in the Python files. All 1,245 had the name `token`, and none of the 33
+was a real password. An editor uses this word for a piece of text with a color, as in `token: "string"`, and not for a secret. Now
+a value under the name `token` must also look random. This removed all 1,245 false alarms in Monaco, and 3 findings
+are left in the Python files. These 3 are also harmless: a line of documentation and two examples that are not real
+secrets.
 
 For the other rules, we did not check each finding for a real attack. Many are probably not a problem, such as a
 package that reads its own cache with `pickle`. One is clearly a false alarm:
