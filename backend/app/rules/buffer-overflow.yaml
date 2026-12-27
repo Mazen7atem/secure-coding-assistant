@@ -1,14 +1,26 @@
-# Owner: Member 3. TODO(M3-7): replace every TODO text.
-# owasp is null: the official Top 10:2025 pages do not list this CWE.
+# Owner: Member 3.
 id: buffer-overflow
 name: Buffer overflow (unsafe memory functions)
 cwe: CWE-120
 owasp: null
 severity: critical
-explanation: TODO(M3-7)
-danger: TODO(M3-7)
-recommendation: TODO(M3-7)
+explanation: >-
+  The call writes into a destination buffer without taking its capacity as an argument.
+  For a string copy, the destination must also fit the terminating null byte.
+  The rule flags the call even when the source happens to fit.
+danger: >-
+  If a write exceeds the available space, it can overwrite unrelated data or terminate the program.
+  A length that fits an empty buffer may still overflow a partly filled buffer during concatenation.
+recommendation: >-
+  Pass the actual destination capacity to a size-aware operation.
+  For an array use its byte size, and for a pointer pass the allocation size separately.
+  Check the return value and reject truncation before using the result.
 examples:
   c:
-    vulnerable: TODO(M3-7)
-    fixed: TODO(M3-7)
+    vulnerable: |-
+      char buffer[32];
+      strcpy(buffer, input);
+    fixed: |-
+      char buffer[32];
+      int n = snprintf(buffer, sizeof buffer, "%s", input);
+      if (n < 0 || (size_t)n >= sizeof buffer) return;
