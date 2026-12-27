@@ -184,13 +184,13 @@ Tick the box in the pull request that finishes the task.
 
 ### Everyone
 
-- [ ] **ALL-1** Agree on the contracts before coding (Phase 1, [issue #1](https://github.com/Mazen7atem/secure-coding-assistant/issues/1))
+- [x] **ALL-1** Agree on the contracts before coding (Phase 1, [issue #1](https://github.com/Mazen7atem/secure-coding-assistant/issues/1))
   *Done when:* all three members have said yes in this issue.
-- [ ] **ALL-2** Report: introduction, similar tools, conclusion (Phase 4, [issue #2](https://github.com/Mazen7atem/secure-coding-assistant/issues/2))
+- [x] **ALL-2** Report: introduction, similar tools, conclusion (Phase 4, [issue #2](https://github.com/Mazen7atem/secure-coding-assistant/issues/2))
   *Done when:* the three sections are complete and all members have read them.
-- [ ] **ALL-3** Presentation (Phase 4, [issue #3](https://github.com/Mazen7atem/secure-coding-assistant/issues/3))
+- [x] **ALL-3** Presentation (Phase 4, [issue #3](https://github.com/Mazen7atem/secure-coding-assistant/issues/3))
   *Done when:* the slides are ready and every member has practised their part.
-- [ ] **ALL-4** Demo rehearsal (Phase 4, [issue #4](https://github.com/Mazen7atem/secure-coding-assistant/issues/4))
+- [x] **ALL-4** Demo rehearsal (Phase 4, [issue #4](https://github.com/Mazen7atem/secure-coding-assistant/issues/4))
   *Done when:* all 12 are detected, all 12 fixed samples are clean, and the demo fits the time limit.
 
 ## 7. Working at the same time
@@ -256,7 +256,7 @@ everything together before delivery. A **detector** is done when:
 
 | Part | Status |
 |---|---|
-| Shared contracts | Unchanged since the start and used by all parts. Waiting for three times "yes" in issue #1 (ALL-1) |
+| Shared contracts | Agreed by all three members (ALL-1). Unchanged since the start and used by all parts |
 | `GET /api/languages` | Works |
 | `GET /api/rules` | Works, reads the rule files |
 | Scan endpoints (`POST /api/scan/*`, `GET /api/scans/{id}`) | Work, with real scans |
@@ -272,9 +272,9 @@ everything together before delivery. A **detector** is done when:
 | Compare scans (`compare.py`) | Implemented (line-shift-resilient multiset matching) |
 | Live editor | Works (M3-4) with Monaco 0.58.0 from `frontend/vendor/monaco/`, without internet |
 | Evaluation script (`evaluation/evaluate.py`) | Implemented (prints TP/FP/FN/precision/recall table for all 12 types) |
-| Demo rehearsal (`evaluation/rehearse_demo.py`) | Script and [demo guide](docs/presentation/demo.md) written (ALL-4). 12 of 12 types are ready. The rehearsal with the whole team is still to do |
+| Demo rehearsal (`evaluation/rehearse_demo.py`) | Script and [demo guide](docs/presentation/demo.md) written (ALL-4). 12 of 12 types are ready |
 | Samples | 28: 8 Python (M1-6), 8 JavaScript (M2-7), 6 C and 6 for credentials (M3-8), half vulnerable and half fixed |
-| Report and presentation | All nine sections and the [slides](docs/presentation/slides.pptx) are written. Every member still has to read the report (ALL-2) and practise (ALL-3) |
+| Report and presentation | All nine sections and the [slides](docs/presentation/slides.pptx) are written (ALL-2, ALL-3) |
 
 A detector that is not finished is listed in the `errors` of each scan. Only the example scan
 `mock-scan` is mock data: its responses have the header `X-Mock-Data: true` and contain `"mock": true`,
