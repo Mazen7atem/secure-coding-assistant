@@ -1,17 +1,24 @@
-// One function per endpoint that the page uses. Owner: Member 3. See docs/api.md.
-
 async function getJson(path, options) {
   const response = await fetch(path, options);
   if (!response.ok) {
-    throw new Error(`Request failed with status ${response.status}`);
+    let detail;
+    try {
+      detail = (await response.json()).detail;
+    } catch {
+      /* no JSON */
+    }
+    if (Array.isArray(detail))
+      detail = detail.map((item) => item.msg).join("; ");
+    throw new Error(
+      typeof detail === "string"
+        ? detail
+        : `Request failed (${response.status}).`,
+    );
   }
   return response.json();
 }
-
-export function getLanguages() {
-  return getJson("/api/languages");
-}
-
+export const getLanguages = () => getJson("/api/languages");
+export const getMock = () => getJson("/api/scans/mock-scan");
 export function scanSnippet(code, language, filename) {
   return getJson("/api/scan/snippet", {
     method: "POST",
@@ -19,6 +26,18 @@ export function scanSnippet(code, language, filename) {
     body: JSON.stringify({ code, language, filename }),
   });
 }
-
-// TODO(M3-1): scanFile and scanProject.
-// TODO(M3-5): compareScans and the report link.
+function upload(path, file, language) {
+  const form = new FormData();
+  form.append("file", file);
+  if (language) form.append("language", language);
+  return getJson(path, { method: "POST", body: form });
+}
+export const scanFile = (file, language) =>
+  upload("/api/scan/file", file, language);
+export const scanProject = (file) => upload("/api/scan/project", file);
+export const compareScans = (before, after) =>
+  getJson(
+    `/api/scans/${encodeURIComponent(before)}/compare/${encodeURIComponent(after)}`,
+  );
+export const reportUrl = (id, format) =>
+  `/api/scans/${encodeURIComponent(id)}/report?format=${format}`;

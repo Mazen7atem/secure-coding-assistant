@@ -1,52 +1,171 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Secure Coding Assistant</title>
-  <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="css/style.css">
-</head>
-<body>
-  <header>
-    <h1>Secure Coding Assistant</h1>
-    <p>Detect, explain, fix, verify.</p>
-  </header>
-
-  <p id="mock-banner" class="banner" hidden>
-    <strong>Mock data.</strong> These findings are examples. No code was scanned.
-  </p>
-
-  <main>
-    <!-- TODO(M3-1): file or zip upload, with loading and error states. -->
-    <section id="upload">
-      <h2>Scan code</h2>
-      <label for="language">Language</label>
-      <select id="language"></select>
-      <button id="load-mock" type="button">Load mock scan</button>
-      <p id="status" role="status"></p>
-    </section>
-
-    <!-- TODO(M3-2): replace the raw JSON with severity badges, filters and jump to line. -->
-    <!-- TODO(M3-3): finding details. -->
-    <section id="results">
-      <h2>Results</h2>
-      <pre id="raw-result">No scan yet.</pre>
-    </section>
-
-    <!-- TODO(M3-4): live editor. -->
-    <section id="editor">
-      <h2>Live editor</h2>
-      <p>Not implemented yet.</p>
-    </section>
-
-    <!-- TODO(M3-5): fixed / remaining / new, and the report download button. -->
-    <section id="verify">
-      <h2>Verify a fix</h2>
-      <p>Not implemented yet.</p>
-    </section>
-  </main>
-
-  <script type="module" src="js/main.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Secure Coding Assistant</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/css/style.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="Secure Coding Assistant home">
+        <span class="brand-mark" aria-hidden="true">S</span>
+        <span><strong>Secure Coding</strong><small>ASSISTANT</small></span>
+      </a>
+      <span class="top-status"
+        ><span class="status-dot"></span> Local static analysis</span
+      >
+      <a class="text-link" href="/docs" target="_blank" rel="noopener"
+        >API docs ↗</a
+      >
+    </header>
+    <main>
+      <div class="intro">
+        <div>
+          <p class="eyebrow">SECURITY WORKSPACE</p>
+          <h1>Scan. Understand. Fix.</h1>
+          <p>
+            Find security issues in Python, JavaScript and C without executing
+            your code.
+          </p>
+        </div>
+        <button id="load-mock" class="secondary" type="button">
+          Try demo scan
+        </button>
+      </div>
+      <p id="mock-banner" class="banner" hidden>
+        <strong>Demo data.</strong> No code was scanned.
+      </p>
+      <section class="panel input-panel" aria-labelledby="input-title">
+        <div class="panel-head">
+          <h2 id="input-title">Source input</h2>
+          <div class="tabs" role="group" aria-label="Input mode">
+            <button type="button" data-mode="snippet" aria-pressed="true">
+              Code editor
+            </button>
+            <button type="button" data-mode="file" aria-pressed="false">
+              File
+            </button>
+            <button type="button" data-mode="project" aria-pressed="false">
+              ZIP project
+            </button>
+          </div>
+        </div>
+        <div class="toolbar">
+          <label id="language-label"
+            >Language
+            <select id="language"></select
+          ></label>
+          <label id="filename-label"
+            >Filename <input id="filename" value="main.py" maxlength="120"
+          /></label>
+          <label id="live-label" class="switch"
+            ><input type="checkbox" id="live" checked /> Live scan</label
+          >
+          <button type="button" id="scan" class="primary">Scan source</button>
+        </div>
+        <div id="upload" hidden>
+          <label class="drop-zone" for="file-input"
+            ><span class="upload-icon" aria-hidden="true">↑</span
+            ><strong id="upload-title">Choose a source file</strong
+            ><span id="upload-hint">Python, JavaScript or C</span
+            ><input type="file" id="file-input"
+          /></label>
+        </div>
+        <div id="editor-shell">
+          <div class="editor-header">
+            <span id="editor-name">main.py</span
+            ><span>Code is never executed</span>
+          </div>
+          <div id="editor" aria-label="Source code editor"></div>
+          <textarea
+            id="fallback-editor"
+            aria-label="Source code editor"
+            spellcheck="false"
+            placeholder="Paste your source code here"
+          ></textarea>
+        </div>
+        <p id="status" role="status" aria-live="polite">Ready to scan.</p>
+      </section>
+      <section id="results" aria-labelledby="results-title">
+        <div class="section-head">
+          <h2 id="results-title">Scan results</h2>
+          <span id="scan-summary">No scan yet</span>
+        </div>
+        <div id="metrics" class="metrics"></div>
+        <div class="results-grid">
+          <section class="panel findings">
+            <div class="panel-head">
+              <h2>Findings</h2>
+              <span id="finding-count" class="muted"></span>
+            </div>
+            <div class="filters">
+              <label
+                >Severity<select id="severity-filter">
+                  <option value="">All severities</option>
+                  <option value="critical">Critical</option>
+                  <option value="high">High</option>
+                  <option value="medium">Medium</option>
+                  <option value="low">Low</option>
+                </select></label
+              ><label
+                >File<select id="file-filter">
+                  <option value="">All files</option>
+                </select></label
+              >
+            </div>
+            <div id="finding-list" class="finding-list">
+              <p class="empty">Scan source to see findings here.</p>
+            </div>
+          </section>
+          <section class="panel detail" aria-labelledby="detail-title">
+            <div class="panel-head">
+              <h2 id="detail-title">Finding details</h2>
+            </div>
+            <div id="finding-detail">
+              <p class="empty">
+                Select a finding to inspect its explanation and fix.
+              </p>
+            </div>
+          </section>
+        </div>
+        <details id="scan-errors" class="panel errors" hidden>
+          <summary>Scan warnings <span id="error-count"></span></summary>
+          <ul id="error-list"></ul>
+        </details>
+      </section>
+      <section id="verify" class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Verify fixes</h2>
+            <p class="muted">
+              Keep a baseline, fix the code, then compare a fresh scan.
+            </p>
+          </div>
+        </div>
+        <div class="verify-toolbar">
+          <button id="baseline" type="button" class="secondary" disabled>
+            Set current as baseline
+          </button>
+          <button id="compare" type="button" class="primary" disabled>
+            Compare with baseline
+          </button>
+          <a id="report-html" class="secondary disabled" aria-disabled="true"
+            >HTML report ↓</a
+          >
+          <a id="report-json" class="secondary disabled" aria-disabled="true"
+            >JSON report ↓</a
+          >
+        </div>
+        <p id="baseline-status" class="muted" role="status">
+          No baseline selected.
+        </p>
+        <div id="comparison" class="compare-grid"></div>
+      </section>
+      <footer>Secure Coding Assistant · CSC412 Software Security</footer>
+    </main>
+    <script src="/vendor/monaco/vs/loader.js"></script>
+    <script type="module" src="/js/main.js"></script>
+  </body>
 </html>
