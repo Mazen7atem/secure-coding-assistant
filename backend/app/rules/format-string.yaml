@@ -1,14 +1,24 @@
-# Owner: Member 3. TODO(M3-7): replace every TODO text.
-# owasp is null: the official Top 10:2025 pages do not list this CWE.
+# Owner: Member 3.
 id: format-string
 name: Format string
 cwe: CWE-134
 owasp: null
 severity: high
-explanation: TODO(M3-7)
-danger: TODO(M3-7)
-recommendation: TODO(M3-7)
+explanation: >-
+  The formatting argument is an expression rather than a literal.
+  The function interprets formatting directives in that argument.
+  For fprintf and dprintf the format follows the stream or file descriptor, while for snprintf it follows the buffer and size.
+danger: >-
+  If external text controls the format, the function may read arguments the caller never supplied.
+  This can expose process data or cause a crash.
+  Limiting the output buffer alone does not make an untrusted format safe.
+recommendation: >-
+  Use a fixed format that matches the argument types.
+  Pass the message as a separate string argument, or use a plain text output routine where formatting is unnecessary.
+  Review nonliteral formats individually, since some come from trusted constants.
 examples:
   c:
-    vulnerable: TODO(M3-7)
-    fixed: TODO(M3-7)
+    vulnerable: |-
+      printf(input);
+    fixed: |-
+      printf("%s", input);

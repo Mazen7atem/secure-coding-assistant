@@ -1,7 +1,10 @@
-"""Buffer overflow (unsafe memory functions) (CWE-120). Owner: Member 3."""
+"""Flag inherently unbounded C string and input operations (CWE-120)."""
 
 from app.contracts.detector import Detector, SourceFile
-from app.contracts.models import Language, RawFinding
+from app.contracts.models import Confidence, Language, RawFinding
+from app.engine.nodes import make_finding, node_text, walk
+
+UNBOUNDED = {"gets", "strcpy", "strcat", "sprintf", "vsprintf"}
 
 
 class BufferOverflowDetector(Detector):
@@ -9,5 +12,14 @@ class BufferOverflowDetector(Detector):
     languages = frozenset({Language.C})
 
     def detect(self, source_file: SourceFile) -> list[RawFinding]:
-        # TODO(M3-7): implement. Samples and tests are M3-8.
-        raise NotImplementedError("TODO(M3-7): buffer-overflow detector")
+        return [
+            make_finding(
+                rule_id=self.rule_id,
+                source_file=source_file,
+                node=node,
+                confidence=Confidence.MEDIUM,
+            )
+            for node in walk(source_file.tree.root_node)
+            if node.type == "call_expression"
+            and node_text(node.child_by_field_name("function")) in UNBOUNDED
+        ]

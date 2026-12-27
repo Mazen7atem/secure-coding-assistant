@@ -1,13 +1,35 @@
-# Owner: Member 3. TODO(M3-7): replace every TODO text.
+# Owner: Member 3.
 id: improper-input-validation
 name: Improper input validation
 cwe: CWE-20
-owasp: "A05:2025 Injection"
+owasp: A05:2025 Injection
 severity: medium
-explanation: TODO(M3-7)
-danger: TODO(M3-7)
-recommendation: TODO(M3-7)
+explanation: >-
+  A number converted from nonliteral text reaches an array index or a size argument.
+  The detector follows simple local assignments and looks for paired bounds checks.
+  A successful numeric conversion alone does not establish that the value fits the intended range.
+danger: >-
+  Negative or excessive indices can access memory outside the array.
+  A negative number converted to an unsigned size may become a very large allocation request.
+  Invalid text can also be confused with a legitimate zero when using atoi.
+recommendation: >-
+  Check that input exists, reset errno and parse with strtol.
+  Reject failed, partial and out-of-range conversions.
+  For indexing, require zero or greater and strictly less than the actual element count.
+  For allocation, enforce a resource limit and check arithmetic before multiplying.
 examples:
   c:
-    vulnerable: TODO(M3-7)
-    fixed: TODO(M3-7)
+    vulnerable: |-
+      int values[10];
+      if (argc < 2) return;
+      int i = atoi(argv[1]);
+      values[i] = 1;
+    fixed: |-
+      int values[10];
+      if (argc < 2) return;
+      char *end;
+      errno = 0;
+      long i = strtol(argv[1], &end, 10);
+      if (errno || end == argv[1] || *end != '\0') return;
+      if (i < 0 || i >= 10) return;
+      values[i] = 1;
